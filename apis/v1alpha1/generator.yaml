@@ -15,11 +15,27 @@ ignore:
       - TransitGatewayRouteTableAttachment
       #- VpcAttachment
   field_paths:
-    # RoutingPolicyLabel has no create-time write path in this model; it is
-    # only reachable through the separate PutAttachmentRoutingPolicyLabel and
-    # RemoveAttachmentRoutingPolicyLabel operations. Omit it from the CRD
-    # entirely in Phase 1 rather than generating a field with no effect.
+    # Create supports RoutingPolicyLabel, but subsequent changes require the
+    # separate PutAttachmentRoutingPolicyLabel and
+    # RemoveAttachmentRoutingPolicyLabel operations. Omit the field until its
+    # complete lifecycle can be modeled rather than exposing create-only state.
     - CreateVpcAttachmentInput.RoutingPolicyLabel
+    # For VPC attachments, Attachment.ResourceArn identifies the attached VPC,
+    # not the Network Manager attachment. VpcArn already represents this value
+    # in Spec, so do not duplicate it in Status or ACKResourceMetadata.ARN.
+    - Attachment.ResourceArn
+operations:
+  GetVpcAttachment:
+    output_wrapper_field_path: VpcAttachment.Attachment
+  CreateVpcAttachment:
+    output_wrapper_field_path: VpcAttachment.Attachment
+  UpdateVpcAttachment:
+    output_wrapper_field_path: VpcAttachment.Attachment
+  DeleteAttachment:
+    operation_type:
+      - Delete
+    resource_name:
+      - VpcAttachment
 resources:
   GlobalNetwork:
     synced:
@@ -44,37 +60,11 @@ resources:
         is_immutable: true
       VpcArn:
         is_immutable: true
-      # AttachmentId and State live in the nested VpcAttachment.Attachment
-      # struct in every API response. The `from` directive promotes them to
-      # top-level Status fields; without this, requiredFieldsMissingFromReadOneInput
-      # always returns true after Create and the controller retries
-      # CreateVpcAttachment instead of reconciling with GetVpcAttachment.
-      #
-      # Field config keys must match the SDK shape member name exactly
-      # (AttachmentId, not AttachmentID); the generator derives the
-      # camel-cased Go field name (AttachmentID) itself.
       AttachmentId:
         is_primary_key: true
         is_read_only: true
-        from:
-          operation: GetVpcAttachment
-          path: VpcAttachment.Attachment.AttachmentId
       State:
         is_read_only: true
-        from:
-          operation: GetVpcAttachment
-          path: VpcAttachment.Attachment.State
-      # Exposes "ARN metadata when available" per the design's resource
-      # contract. Not configured as is_arn/ACKResourceMetadata.ARN: that
-      # heuristic only matches top-level fields literally named "arn" or
-      # "<resource>arn", and does not reach into the nested Attachment
-      # struct, so relying on it here is unverified. The tag-sync hook reads
-      # this field directly instead.
-      ResourceArn:
-        is_read_only: true
-        from:
-          operation: GetVpcAttachment
-          path: VpcAttachment.Attachment.ResourceArn
     hooks:
       # UpdateVpcAttachmentInput has no Tags field; a tag-only change must
       # sync through TagResource/UntagResource and short-circuit before
@@ -89,25 +79,19 @@ resources:
       # two fields directly on it.
       sdk_update_post_build_request:
         template_path: hooks/vpc_attachment/sdk_update_post_build_request.go.tpl
-      # AttachmentID and State are nested two levels deep
-      # (VpcAttachment.Attachment.*) in every Create/Read/Update response.
-      # The `from:` config above resolves the Go type for the Status field,
-      # but does not by itself emit value-copy code across every operation's
-      # output. Promote explicitly after each call so the controller always
-      # has an AttachmentID to key subsequent GetVpcAttachment/Update/Delete
-      # calls on; otherwise requiredFieldsMissingFromReadOneInput stays true
-      # forever and the controller retries CreateVpcAttachment indefinitely.
-      sdk_create_post_set_output:
-        code: rm.syncTopLevelStatus(ko)
+      # The output wrapper flattens Attachment into top-level Status and Tags,
+      # but Options and SubnetArns are siblings of Attachment. Refresh those
+      # mutable Spec fields from GetVpcAttachment so update deltas compare
+      # against AWS state rather than the desired Kubernetes object.
       sdk_read_one_post_set_output:
-        code: rm.syncTopLevelStatus(ko)
-      sdk_update_post_set_output:
-        code: rm.syncTopLevelStatus(ko)
-    delete_operation:
-      # VpcAttachment has no DeleteVpcAttachment operation; deletion goes
-      # through the generic DeleteAttachment API shared by all attachment
-      # types.
-      custom_method_name: customDeleteVpcAttachment
+        code: rm.syncVPCAttachmentSpec(ko, resp.VpcAttachment)
+      # DeleteAttachment is asynchronous. Guard a missing generated ID before
+      # building the request, then retain the finalizer until ReadOne confirms
+      # the attachment is absent.
+      sdk_delete_pre_build_request:
+        template_path: hooks/vpc_attachment/sdk_delete_pre_build_request.go.tpl
+      sdk_delete_post_request:
+        template_path: hooks/vpc_attachment/sdk_delete_post_request.go.tpl
     exceptions:
       errors:
         404:

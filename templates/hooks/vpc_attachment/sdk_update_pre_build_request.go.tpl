@@ -1,11 +1,7 @@
-	// Status.ResourceARN is not usable here: despite its "attachment
-	// resource ARN" documentation, the live API returns the ARN of the
-	// attached resource (the VPC itself), not the attachment. TagResource
-	// requires the attachment's own ARN, which attachmentARN derives from
-	// CoreNetworkARN + AttachmentID. See attachmentARN's doc comment in
-	// hook.go.
+	// Attachment.ResourceArn identifies the attached VPC, while the tag APIs
+	// require the Network Manager attachment ARN constructed from its ID.
 	if delta.DifferentAt("Spec.Tags") {
-		if arn := attachmentARN(latest.ko.Status.Attachment); arn != nil {
+		if arn := rm.attachmentARN(latest.ko.Status.AttachmentID); arn != nil {
 			if err := syncTags(
 				ctx, rm.sdkapi, rm.metrics, *arn,
 				desired.ko.Spec.Tags, latest.ko.Spec.Tags,

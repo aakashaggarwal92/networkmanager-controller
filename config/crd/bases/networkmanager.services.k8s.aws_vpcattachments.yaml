@@ -140,114 +140,18 @@ spec:
                 - ownerAccountID
                 - region
                 type: object
-              attachment:
-                description: Provides details about the VPC attachment.
-                properties:
-                  attachmentID:
-                    type: string
-                  attachmentPolicyRuleNumber:
-                    format: int64
-                    type: integer
-                  attachmentType:
-                    type: string
-                  coreNetworkARN:
-                    type: string
-                  coreNetworkID:
-                    type: string
-                  createdAt:
-                    format: date-time
-                    type: string
-                  edgeLocation:
-                    type: string
-                  edgeLocations:
-                    items:
-                      type: string
-                    type: array
-                  lastModificationErrors:
-                    items:
-                      description: Describes the error associated with an attachment
-                        request.
-                      properties:
-                        code:
-                          type: string
-                        message:
-                          type: string
-                        requestID:
-                          type: string
-                        resourceARN:
-                          type: string
-                      type: object
-                    type: array
-                  networkFunctionGroupName:
-                    type: string
-                  ownerAccountID:
-                    type: string
-                  proposedNetworkFunctionGroupChange:
-                    description: Describes proposed changes to a network function
-                      group.
-                    properties:
-                      attachmentPolicyRuleNumber:
-                        format: int64
-                        type: integer
-                      networkFunctionGroupName:
-                        type: string
-                      tags:
-                        items:
-                          description: Describes a tag.
-                          properties:
-                            key:
-                              type: string
-                            value:
-                              type: string
-                          type: object
-                        type: array
-                    type: object
-                  proposedSegmentChange:
-                    description: |-
-                      Describes a proposed segment change. In some cases, the segment change must
-                      first be evaluated and accepted.
-                    properties:
-                      attachmentPolicyRuleNumber:
-                        format: int64
-                        type: integer
-                      segmentName:
-                        type: string
-                      tags:
-                        items:
-                          description: Describes a tag.
-                          properties:
-                            key:
-                              type: string
-                            value:
-                              type: string
-                          type: object
-                        type: array
-                    type: object
-                  resourceARN:
-                    type: string
-                  segmentName:
-                    type: string
-                  state:
-                    type: string
-                  tags:
-                    items:
-                      description: Describes a tag.
-                      properties:
-                        key:
-                          type: string
-                        value:
-                          type: string
-                      type: object
-                    type: array
-                  updatedAt:
-                    format: date-time
-                    type: string
-                type: object
               attachmentID:
                 description: |-
                   The ID of the attachment.
 
                   Regex Pattern: `^attachment-([0-9a-f]{8,17})$`
+                type: string
+              attachmentPolicyRuleNumber:
+                description: The policy rule number associated with the attachment.
+                format: int64
+                type: integer
+              attachmentType:
+                description: The type of attachment.
                 type: string
               conditions:
                 description: |-
@@ -284,14 +188,110 @@ spec:
                   - type
                   type: object
                 type: array
-              resourceARN:
+              coreNetworkARN:
                 description: |-
-                  The attachment resource ARN.
+                  The ARN of a core network.
+
+                  Regex Pattern: `^[\s\S]*$`
+                type: string
+              createdAt:
+                description: The timestamp when the attachment was created.
+                format: date-time
+                type: string
+              edgeLocation:
+                description: |-
+                  The Region where the edge is located. This is returned for all attachment
+                  types except a Direct Connect gateway attachment, which instead returns EdgeLocations.
+
+                  Regex Pattern: `^[\s\S]*$`
+                type: string
+              edgeLocations:
+                description: |-
+                  The edge locations that the Direct Connect gateway is associated with. This
+                  is returned only for Direct Connect gateway attachments. All other attachment
+                  types retrun EdgeLocation.
+                items:
+                  type: string
+                type: array
+              lastModificationErrors:
+                description: Describes the error associated with the attachment request.
+                items:
+                  description: Describes the error associated with an attachment request.
+                  properties:
+                    code:
+                      type: string
+                    message:
+                      type: string
+                    requestID:
+                      type: string
+                    resourceARN:
+                      type: string
+                  type: object
+                type: array
+              networkFunctionGroupName:
+                description: |-
+                  The name of the network function group.
+
+                  Regex Pattern: `^[\s\S]*$`
+                type: string
+              ownerAccountID:
+                description: |-
+                  The ID of the attachment account owner.
+
+                  Regex Pattern: `^[\s\S]*$`
+                type: string
+              proposedNetworkFunctionGroupChange:
+                description: |-
+                  Describes a proposed change to a network function group associated with the
+                  attachment.
+                properties:
+                  attachmentPolicyRuleNumber:
+                    format: int64
+                    type: integer
+                  networkFunctionGroupName:
+                    type: string
+                  tags:
+                    items:
+                      description: Describes a tag.
+                      properties:
+                        key:
+                          type: string
+                        value:
+                          type: string
+                      type: object
+                    type: array
+                type: object
+              proposedSegmentChange:
+                description: The attachment to move from one segment to another.
+                properties:
+                  attachmentPolicyRuleNumber:
+                    format: int64
+                    type: integer
+                  segmentName:
+                    type: string
+                  tags:
+                    items:
+                      description: Describes a tag.
+                      properties:
+                        key:
+                          type: string
+                        value:
+                          type: string
+                      type: object
+                    type: array
+                type: object
+              segmentName:
+                description: |-
+                  The name of the segment attachment.
 
                   Regex Pattern: `^[\s\S]*$`
                 type: string
               state:
                 description: The state of the attachment.
+                type: string
+              updatedAt:
+                description: The timestamp when the attachment was last updated.
+                format: date-time
                 type: string
             type: object
         type: object

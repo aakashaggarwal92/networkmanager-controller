@@ -59,22 +59,67 @@ type VPCAttachmentStatus struct {
 	// resource
 	// +kubebuilder:validation:Optional
 	Conditions []*ackv1alpha1.Condition `json:"conditions"`
-	// Provides details about the VPC attachment.
-	// +kubebuilder:validation:Optional
-	Attachment *Attachment `json:"attachment,omitempty"`
 	// The ID of the attachment.
 	//
 	// Regex Pattern: `^attachment-([0-9a-f]{8,17})$`
 	// +kubebuilder:validation:Optional
 	AttachmentID *string `json:"attachmentID,omitempty"`
-	// The attachment resource ARN.
+	// The policy rule number associated with the attachment.
+	// +kubebuilder:validation:Optional
+	AttachmentPolicyRuleNumber *int64 `json:"attachmentPolicyRuleNumber,omitempty"`
+	// The type of attachment.
+	// +kubebuilder:validation:Optional
+	AttachmentType *string `json:"attachmentType,omitempty"`
+	// The ARN of a core network.
 	//
 	// Regex Pattern: `^[\s\S]*$`
 	// +kubebuilder:validation:Optional
-	ResourceARN *string `json:"resourceARN,omitempty"`
+	CoreNetworkARN *string `json:"coreNetworkARN,omitempty"`
+	// The timestamp when the attachment was created.
+	// +kubebuilder:validation:Optional
+	CreatedAt *metav1.Time `json:"createdAt,omitempty"`
+	// The Region where the edge is located. This is returned for all attachment
+	// types except a Direct Connect gateway attachment, which instead returns EdgeLocations.
+	//
+	// Regex Pattern: `^[\s\S]*$`
+	// +kubebuilder:validation:Optional
+	EdgeLocation *string `json:"edgeLocation,omitempty"`
+	// The edge locations that the Direct Connect gateway is associated with. This
+	// is returned only for Direct Connect gateway attachments. All other attachment
+	// types retrun EdgeLocation.
+	// +kubebuilder:validation:Optional
+	EdgeLocations []*string `json:"edgeLocations,omitempty"`
+	// Describes the error associated with the attachment request.
+	// +kubebuilder:validation:Optional
+	LastModificationErrors []*AttachmentError `json:"lastModificationErrors,omitempty"`
+	// The name of the network function group.
+	//
+	// Regex Pattern: `^[\s\S]*$`
+	// +kubebuilder:validation:Optional
+	NetworkFunctionGroupName *string `json:"networkFunctionGroupName,omitempty"`
+	// The ID of the attachment account owner.
+	//
+	// Regex Pattern: `^[\s\S]*$`
+	// +kubebuilder:validation:Optional
+	OwnerAccountID *string `json:"ownerAccountID,omitempty"`
+	// Describes a proposed change to a network function group associated with the
+	// attachment.
+	// +kubebuilder:validation:Optional
+	ProposedNetworkFunctionGroupChange *ProposedNetworkFunctionGroupChange `json:"proposedNetworkFunctionGroupChange,omitempty"`
+	// The attachment to move from one segment to another.
+	// +kubebuilder:validation:Optional
+	ProposedSegmentChange *ProposedSegmentChange `json:"proposedSegmentChange,omitempty"`
+	// The name of the segment attachment.
+	//
+	// Regex Pattern: `^[\s\S]*$`
+	// +kubebuilder:validation:Optional
+	SegmentName *string `json:"segmentName,omitempty"`
 	// The state of the attachment.
 	// +kubebuilder:validation:Optional
 	State *string `json:"state,omitempty"`
+	// The timestamp when the attachment was last updated.
+	// +kubebuilder:validation:Optional
+	UpdatedAt *metav1.Time `json:"updatedAt,omitempty"`
 }
 
 // VPCAttachment is the Schema for the VPCAttachments API

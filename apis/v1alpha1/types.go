@@ -50,7 +50,6 @@ type Attachment struct {
 	// Describes a proposed segment change. In some cases, the segment change must
 	// first be evaluated and accepted.
 	ProposedSegmentChange *ProposedSegmentChange `json:"proposedSegmentChange,omitempty"`
-	ResourceARN           *string                `json:"resourceARN,omitempty"`
 	SegmentName           *string                `json:"segmentName,omitempty"`
 	State                 *string                `json:"state,omitempty"`
 	Tags                  []*Tag                 `json:"tags,omitempty"`

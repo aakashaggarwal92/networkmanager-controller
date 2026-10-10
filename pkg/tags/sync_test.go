@@ -11,13 +11,9 @@
 // express or implied. See the License for the specific language governing
 // permissions and limitations under the License.
 
-// SyncTags is pre-existing shared infrastructure (used by GlobalNetwork
-// since the merged GlobalNetwork PR). It gained no unit test coverage at
-// that time. VpcAttachment's tag-only update hook is its second consumer and
-// the first to route through TagResource/UntagResource behind a per-call
-// resource ARN rather than a cached one, so this test file closes that gap
-// as part of satisfying Requirement 7.1/Task 10.2 for the VpcAttachment
-// contribution, without changing SyncTags's behavior.
+// These tests cover the shared tag synchronization helper used by
+// GlobalNetwork and VpcAttachment, including exact add/remove requests and
+// error propagation.
 package tags
 
 import (

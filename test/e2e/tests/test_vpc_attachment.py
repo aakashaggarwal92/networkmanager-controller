@@ -97,11 +97,8 @@ def simple_vpc_attachment(networkmanager_client):
     assert cr is not None
     assert k8s.get_resource_exists(ref)
 
-    # Prow runs tests across multiple pytest-xdist workers. Keep all
-    # VpcAttachment lifecycle assertions in one test (below), and do not
-    # expose the fixture until AWS has returned the generated attachment ID.
-    # A status object alone only means the controller has consumed the CR; it
-    # does not guarantee CreateVpcAttachment has completed.
+    # A status object only confirms that the controller consumed the CR. Wait
+    # for creation to complete before exposing the generated attachment ID.
     assert k8s.wait_on_condition(ref, "ACK.ResourceSynced", "True", wait_periods=10)
     cr = k8s.get_resource(ref)
     assert cr.get("status", {}).get("attachmentID")
@@ -132,20 +129,13 @@ class TestVPCAttachment:
     def test_crud(self, networkmanager_client, simple_vpc_attachment):
         """Exercises the complete VpcAttachment lifecycle sequentially.
 
-        Network Manager permits a VPC to have only one Core Network attachment.
-        Prow distributes individual test methods across pytest-xdist workers,
-        and class-scoped fixtures are not shared between worker processes.
-        Keeping create/read/options, tags, and subnet updates in one test avoids
-        concurrent attempts to attach the same bootstrapped VPC while retaining
-        coverage for every supported mutable field.
+        A VPC can have only one Core Network attachment, so creation, updates,
+        and deletion share one resource lifecycle.
         """
         (ref, cr) = simple_vpc_attachment
         resources = get_bootstrap_resources()
         networkmanager_validator = NetworkManagerValidator(networkmanager_client)
 
-        # Attachment ID is populated by the syncTopLevelStatus hook; without
-        # it, requiredFieldsMissingFromReadOneInput would stay true forever
-        # and the controller would never progress past Create.
         attachment_id = cr["status"]["attachmentID"]
 
         networkmanager_validator.assert_vpc_attachment(attachment_id)

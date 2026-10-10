@@ -90,165 +90,167 @@ func (rm *resourceManager) sdkFind(
 	// the original Kubernetes object we passed to the function
 	ko := r.ko.DeepCopy()
 
-	if resp.VpcAttachment.Attachment != nil {
-		f0 := &svcapitypes.Attachment{}
-		if resp.VpcAttachment.Attachment.AttachmentId != nil {
-			f0.AttachmentID = resp.VpcAttachment.Attachment.AttachmentId
-		}
-		if resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber != nil {
-			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber)
-			f0.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-		}
-		if resp.VpcAttachment.Attachment.AttachmentType != "" {
-			f0.AttachmentType = aws.String(string(resp.VpcAttachment.Attachment.AttachmentType))
-		}
-		if resp.VpcAttachment.Attachment.CoreNetworkArn != nil {
-			f0.CoreNetworkARN = resp.VpcAttachment.Attachment.CoreNetworkArn
-		}
-		if resp.VpcAttachment.Attachment.CoreNetworkId != nil {
-			f0.CoreNetworkID = resp.VpcAttachment.Attachment.CoreNetworkId
-		}
-		if resp.VpcAttachment.Attachment.CreatedAt != nil {
-			f0.CreatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.CreatedAt}
-		}
-		if resp.VpcAttachment.Attachment.EdgeLocation != nil {
-			f0.EdgeLocation = resp.VpcAttachment.Attachment.EdgeLocation
-		}
-		if resp.VpcAttachment.Attachment.EdgeLocations != nil {
-			f0.EdgeLocations = aws.StringSlice(resp.VpcAttachment.Attachment.EdgeLocations)
-		}
-		if resp.VpcAttachment.Attachment.LastModificationErrors != nil {
-			f0f8 := []*svcapitypes.AttachmentError{}
-			for _, f0f8iter := range resp.VpcAttachment.Attachment.LastModificationErrors {
-				f0f8elem := &svcapitypes.AttachmentError{}
-				if f0f8iter.Code != "" {
-					f0f8elem.Code = aws.String(string(f0f8iter.Code))
-				}
-				if f0f8iter.Message != nil {
-					f0f8elem.Message = f0f8iter.Message
-				}
-				if f0f8iter.RequestId != nil {
-					f0f8elem.RequestID = f0f8iter.RequestId
-				}
-				if f0f8iter.ResourceArn != nil {
-					f0f8elem.ResourceARN = f0f8iter.ResourceArn
-				}
-				f0f8 = append(f0f8, f0f8elem)
-			}
-			f0.LastModificationErrors = f0f8
-		}
-		if resp.VpcAttachment.Attachment.NetworkFunctionGroupName != nil {
-			f0.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.NetworkFunctionGroupName
-		}
-		if resp.VpcAttachment.Attachment.OwnerAccountId != nil {
-			f0.OwnerAccountID = resp.VpcAttachment.Attachment.OwnerAccountId
-		}
-		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange != nil {
-			f0f11 := &svcapitypes.ProposedNetworkFunctionGroupChange{}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber != nil {
-				attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber)
-				f0f11.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-			}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName != nil {
-				f0f11.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName
-			}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags != nil {
-				f0f11f2 := []*svcapitypes.Tag{}
-				for _, f0f11f2iter := range resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags {
-					f0f11f2elem := &svcapitypes.Tag{}
-					if f0f11f2iter.Key != nil {
-						f0f11f2elem.Key = f0f11f2iter.Key
-					}
-					if f0f11f2iter.Value != nil {
-						f0f11f2elem.Value = f0f11f2iter.Value
-					}
-					f0f11f2 = append(f0f11f2, f0f11f2elem)
-				}
-				f0f11.Tags = f0f11f2
-			}
-			f0.ProposedNetworkFunctionGroupChange = f0f11
-		}
-		if resp.VpcAttachment.Attachment.ProposedSegmentChange != nil {
-			f0f12 := &svcapitypes.ProposedSegmentChange{}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber != nil {
-				attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber)
-				f0f12.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-			}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName != nil {
-				f0f12.SegmentName = resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName
-			}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags != nil {
-				f0f12f2 := []*svcapitypes.Tag{}
-				for _, f0f12f2iter := range resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags {
-					f0f12f2elem := &svcapitypes.Tag{}
-					if f0f12f2iter.Key != nil {
-						f0f12f2elem.Key = f0f12f2iter.Key
-					}
-					if f0f12f2iter.Value != nil {
-						f0f12f2elem.Value = f0f12f2iter.Value
-					}
-					f0f12f2 = append(f0f12f2, f0f12f2elem)
-				}
-				f0f12.Tags = f0f12f2
-			}
-			f0.ProposedSegmentChange = f0f12
-		}
-		if resp.VpcAttachment.Attachment.ResourceArn != nil {
-			f0.ResourceARN = resp.VpcAttachment.Attachment.ResourceArn
-		}
-		if resp.VpcAttachment.Attachment.SegmentName != nil {
-			f0.SegmentName = resp.VpcAttachment.Attachment.SegmentName
-		}
-		if resp.VpcAttachment.Attachment.State != "" {
-			f0.State = aws.String(string(resp.VpcAttachment.Attachment.State))
-		}
-		if resp.VpcAttachment.Attachment.Tags != nil {
-			f0f16 := []*svcapitypes.Tag{}
-			for _, f0f16iter := range resp.VpcAttachment.Attachment.Tags {
-				f0f16elem := &svcapitypes.Tag{}
-				if f0f16iter.Key != nil {
-					f0f16elem.Key = f0f16iter.Key
-				}
-				if f0f16iter.Value != nil {
-					f0f16elem.Value = f0f16iter.Value
-				}
-				f0f16 = append(f0f16, f0f16elem)
-			}
-			f0.Tags = f0f16
-		}
-		if resp.VpcAttachment.Attachment.UpdatedAt != nil {
-			f0.UpdatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.UpdatedAt}
-		}
-		ko.Status.Attachment = f0
+	if resp.VpcAttachment.Attachment.AttachmentId != nil {
+		ko.Status.AttachmentID = resp.VpcAttachment.Attachment.AttachmentId
 	} else {
-		ko.Status.Attachment = nil
+		ko.Status.AttachmentID = nil
 	}
-	if resp.VpcAttachment.Options != nil {
-		f1 := &svcapitypes.VPCOptions{}
-		if resp.VpcAttachment.Options.ApplianceModeSupport != nil {
-			f1.ApplianceModeSupport = resp.VpcAttachment.Options.ApplianceModeSupport
-		}
-		if resp.VpcAttachment.Options.DnsSupport != nil {
-			f1.DNSSupport = resp.VpcAttachment.Options.DnsSupport
-		}
-		if resp.VpcAttachment.Options.Ipv6Support != nil {
-			f1.IPv6Support = resp.VpcAttachment.Options.Ipv6Support
-		}
-		if resp.VpcAttachment.Options.SecurityGroupReferencingSupport != nil {
-			f1.SecurityGroupReferencingSupport = resp.VpcAttachment.Options.SecurityGroupReferencingSupport
-		}
-		ko.Spec.Options = f1
+	if resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber != nil {
+		attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber)
+		ko.Status.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
 	} else {
-		ko.Spec.Options = nil
+		ko.Status.AttachmentPolicyRuleNumber = nil
 	}
-	if resp.VpcAttachment.SubnetArns != nil {
-		ko.Spec.SubnetARNs = aws.StringSlice(resp.VpcAttachment.SubnetArns)
+	if resp.VpcAttachment.Attachment.AttachmentType != "" {
+		ko.Status.AttachmentType = aws.String(string(resp.VpcAttachment.Attachment.AttachmentType))
 	} else {
-		ko.Spec.SubnetARNs = nil
+		ko.Status.AttachmentType = nil
+	}
+	if resp.VpcAttachment.Attachment.CoreNetworkArn != nil {
+		ko.Status.CoreNetworkARN = resp.VpcAttachment.Attachment.CoreNetworkArn
+	} else {
+		ko.Status.CoreNetworkARN = nil
+	}
+	if resp.VpcAttachment.Attachment.CoreNetworkId != nil {
+		ko.Spec.CoreNetworkID = resp.VpcAttachment.Attachment.CoreNetworkId
+	} else {
+		ko.Spec.CoreNetworkID = nil
+	}
+	if resp.VpcAttachment.Attachment.CreatedAt != nil {
+		ko.Status.CreatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.CreatedAt}
+	} else {
+		ko.Status.CreatedAt = nil
+	}
+	if resp.VpcAttachment.Attachment.EdgeLocation != nil {
+		ko.Status.EdgeLocation = resp.VpcAttachment.Attachment.EdgeLocation
+	} else {
+		ko.Status.EdgeLocation = nil
+	}
+	if resp.VpcAttachment.Attachment.EdgeLocations != nil {
+		ko.Status.EdgeLocations = aws.StringSlice(resp.VpcAttachment.Attachment.EdgeLocations)
+	} else {
+		ko.Status.EdgeLocations = nil
+	}
+	if resp.VpcAttachment.Attachment.LastModificationErrors != nil {
+		f8 := []*svcapitypes.AttachmentError{}
+		for _, f8iter := range resp.VpcAttachment.Attachment.LastModificationErrors {
+			f8elem := &svcapitypes.AttachmentError{}
+			if f8iter.Code != "" {
+				f8elem.Code = aws.String(string(f8iter.Code))
+			}
+			if f8iter.Message != nil {
+				f8elem.Message = f8iter.Message
+			}
+			if f8iter.RequestId != nil {
+				f8elem.RequestID = f8iter.RequestId
+			}
+			if f8iter.ResourceArn != nil {
+				f8elem.ResourceARN = f8iter.ResourceArn
+			}
+			f8 = append(f8, f8elem)
+		}
+		ko.Status.LastModificationErrors = f8
+	} else {
+		ko.Status.LastModificationErrors = nil
+	}
+	if resp.VpcAttachment.Attachment.NetworkFunctionGroupName != nil {
+		ko.Status.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.NetworkFunctionGroupName
+	} else {
+		ko.Status.NetworkFunctionGroupName = nil
+	}
+	if resp.VpcAttachment.Attachment.OwnerAccountId != nil {
+		ko.Status.OwnerAccountID = resp.VpcAttachment.Attachment.OwnerAccountId
+	} else {
+		ko.Status.OwnerAccountID = nil
+	}
+	if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange != nil {
+		f11 := &svcapitypes.ProposedNetworkFunctionGroupChange{}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber != nil {
+			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber)
+			f11.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
+		}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName != nil {
+			f11.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName
+		}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags != nil {
+			f11f2 := []*svcapitypes.Tag{}
+			for _, f11f2iter := range resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags {
+				f11f2elem := &svcapitypes.Tag{}
+				if f11f2iter.Key != nil {
+					f11f2elem.Key = f11f2iter.Key
+				}
+				if f11f2iter.Value != nil {
+					f11f2elem.Value = f11f2iter.Value
+				}
+				f11f2 = append(f11f2, f11f2elem)
+			}
+			f11.Tags = f11f2
+		}
+		ko.Status.ProposedNetworkFunctionGroupChange = f11
+	} else {
+		ko.Status.ProposedNetworkFunctionGroupChange = nil
+	}
+	if resp.VpcAttachment.Attachment.ProposedSegmentChange != nil {
+		f12 := &svcapitypes.ProposedSegmentChange{}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber != nil {
+			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber)
+			f12.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
+		}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName != nil {
+			f12.SegmentName = resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName
+		}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags != nil {
+			f12f2 := []*svcapitypes.Tag{}
+			for _, f12f2iter := range resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags {
+				f12f2elem := &svcapitypes.Tag{}
+				if f12f2iter.Key != nil {
+					f12f2elem.Key = f12f2iter.Key
+				}
+				if f12f2iter.Value != nil {
+					f12f2elem.Value = f12f2iter.Value
+				}
+				f12f2 = append(f12f2, f12f2elem)
+			}
+			f12.Tags = f12f2
+		}
+		ko.Status.ProposedSegmentChange = f12
+	} else {
+		ko.Status.ProposedSegmentChange = nil
+	}
+	if resp.VpcAttachment.Attachment.SegmentName != nil {
+		ko.Status.SegmentName = resp.VpcAttachment.Attachment.SegmentName
+	} else {
+		ko.Status.SegmentName = nil
+	}
+	if resp.VpcAttachment.Attachment.State != "" {
+		ko.Status.State = aws.String(string(resp.VpcAttachment.Attachment.State))
+	} else {
+		ko.Status.State = nil
+	}
+	if resp.VpcAttachment.Attachment.Tags != nil {
+		f15 := []*svcapitypes.Tag{}
+		for _, f15iter := range resp.VpcAttachment.Attachment.Tags {
+			f15elem := &svcapitypes.Tag{}
+			if f15iter.Key != nil {
+				f15elem.Key = f15iter.Key
+			}
+			if f15iter.Value != nil {
+				f15elem.Value = f15iter.Value
+			}
+			f15 = append(f15, f15elem)
+		}
+		ko.Spec.Tags = f15
+	} else {
+		ko.Spec.Tags = nil
+	}
+	if resp.VpcAttachment.Attachment.UpdatedAt != nil {
+		ko.Status.UpdatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.UpdatedAt}
+	} else {
+		ko.Status.UpdatedAt = nil
 	}
 
 	rm.setStatusDefaults(ko)
-	rm.syncTopLevelStatus(ko)
+	rm.syncVPCAttachmentSpec(ko, resp.VpcAttachment)
 	return &resource{ko}, nil
 }
 
@@ -304,165 +306,166 @@ func (rm *resourceManager) sdkCreate(
 	// the original Kubernetes object we passed to the function
 	ko := desired.ko.DeepCopy()
 
-	if resp.VpcAttachment.Attachment != nil {
-		f0 := &svcapitypes.Attachment{}
-		if resp.VpcAttachment.Attachment.AttachmentId != nil {
-			f0.AttachmentID = resp.VpcAttachment.Attachment.AttachmentId
-		}
-		if resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber != nil {
-			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber)
-			f0.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-		}
-		if resp.VpcAttachment.Attachment.AttachmentType != "" {
-			f0.AttachmentType = aws.String(string(resp.VpcAttachment.Attachment.AttachmentType))
-		}
-		if resp.VpcAttachment.Attachment.CoreNetworkArn != nil {
-			f0.CoreNetworkARN = resp.VpcAttachment.Attachment.CoreNetworkArn
-		}
-		if resp.VpcAttachment.Attachment.CoreNetworkId != nil {
-			f0.CoreNetworkID = resp.VpcAttachment.Attachment.CoreNetworkId
-		}
-		if resp.VpcAttachment.Attachment.CreatedAt != nil {
-			f0.CreatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.CreatedAt}
-		}
-		if resp.VpcAttachment.Attachment.EdgeLocation != nil {
-			f0.EdgeLocation = resp.VpcAttachment.Attachment.EdgeLocation
-		}
-		if resp.VpcAttachment.Attachment.EdgeLocations != nil {
-			f0.EdgeLocations = aws.StringSlice(resp.VpcAttachment.Attachment.EdgeLocations)
-		}
-		if resp.VpcAttachment.Attachment.LastModificationErrors != nil {
-			f0f8 := []*svcapitypes.AttachmentError{}
-			for _, f0f8iter := range resp.VpcAttachment.Attachment.LastModificationErrors {
-				f0f8elem := &svcapitypes.AttachmentError{}
-				if f0f8iter.Code != "" {
-					f0f8elem.Code = aws.String(string(f0f8iter.Code))
-				}
-				if f0f8iter.Message != nil {
-					f0f8elem.Message = f0f8iter.Message
-				}
-				if f0f8iter.RequestId != nil {
-					f0f8elem.RequestID = f0f8iter.RequestId
-				}
-				if f0f8iter.ResourceArn != nil {
-					f0f8elem.ResourceARN = f0f8iter.ResourceArn
-				}
-				f0f8 = append(f0f8, f0f8elem)
-			}
-			f0.LastModificationErrors = f0f8
-		}
-		if resp.VpcAttachment.Attachment.NetworkFunctionGroupName != nil {
-			f0.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.NetworkFunctionGroupName
-		}
-		if resp.VpcAttachment.Attachment.OwnerAccountId != nil {
-			f0.OwnerAccountID = resp.VpcAttachment.Attachment.OwnerAccountId
-		}
-		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange != nil {
-			f0f11 := &svcapitypes.ProposedNetworkFunctionGroupChange{}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber != nil {
-				attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber)
-				f0f11.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-			}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName != nil {
-				f0f11.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName
-			}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags != nil {
-				f0f11f2 := []*svcapitypes.Tag{}
-				for _, f0f11f2iter := range resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags {
-					f0f11f2elem := &svcapitypes.Tag{}
-					if f0f11f2iter.Key != nil {
-						f0f11f2elem.Key = f0f11f2iter.Key
-					}
-					if f0f11f2iter.Value != nil {
-						f0f11f2elem.Value = f0f11f2iter.Value
-					}
-					f0f11f2 = append(f0f11f2, f0f11f2elem)
-				}
-				f0f11.Tags = f0f11f2
-			}
-			f0.ProposedNetworkFunctionGroupChange = f0f11
-		}
-		if resp.VpcAttachment.Attachment.ProposedSegmentChange != nil {
-			f0f12 := &svcapitypes.ProposedSegmentChange{}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber != nil {
-				attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber)
-				f0f12.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-			}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName != nil {
-				f0f12.SegmentName = resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName
-			}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags != nil {
-				f0f12f2 := []*svcapitypes.Tag{}
-				for _, f0f12f2iter := range resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags {
-					f0f12f2elem := &svcapitypes.Tag{}
-					if f0f12f2iter.Key != nil {
-						f0f12f2elem.Key = f0f12f2iter.Key
-					}
-					if f0f12f2iter.Value != nil {
-						f0f12f2elem.Value = f0f12f2iter.Value
-					}
-					f0f12f2 = append(f0f12f2, f0f12f2elem)
-				}
-				f0f12.Tags = f0f12f2
-			}
-			f0.ProposedSegmentChange = f0f12
-		}
-		if resp.VpcAttachment.Attachment.ResourceArn != nil {
-			f0.ResourceARN = resp.VpcAttachment.Attachment.ResourceArn
-		}
-		if resp.VpcAttachment.Attachment.SegmentName != nil {
-			f0.SegmentName = resp.VpcAttachment.Attachment.SegmentName
-		}
-		if resp.VpcAttachment.Attachment.State != "" {
-			f0.State = aws.String(string(resp.VpcAttachment.Attachment.State))
-		}
-		if resp.VpcAttachment.Attachment.Tags != nil {
-			f0f16 := []*svcapitypes.Tag{}
-			for _, f0f16iter := range resp.VpcAttachment.Attachment.Tags {
-				f0f16elem := &svcapitypes.Tag{}
-				if f0f16iter.Key != nil {
-					f0f16elem.Key = f0f16iter.Key
-				}
-				if f0f16iter.Value != nil {
-					f0f16elem.Value = f0f16iter.Value
-				}
-				f0f16 = append(f0f16, f0f16elem)
-			}
-			f0.Tags = f0f16
-		}
-		if resp.VpcAttachment.Attachment.UpdatedAt != nil {
-			f0.UpdatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.UpdatedAt}
-		}
-		ko.Status.Attachment = f0
+	if resp.VpcAttachment.Attachment.AttachmentId != nil {
+		ko.Status.AttachmentID = resp.VpcAttachment.Attachment.AttachmentId
 	} else {
-		ko.Status.Attachment = nil
+		ko.Status.AttachmentID = nil
 	}
-	if resp.VpcAttachment.Options != nil {
-		f1 := &svcapitypes.VPCOptions{}
-		if resp.VpcAttachment.Options.ApplianceModeSupport != nil {
-			f1.ApplianceModeSupport = resp.VpcAttachment.Options.ApplianceModeSupport
-		}
-		if resp.VpcAttachment.Options.DnsSupport != nil {
-			f1.DNSSupport = resp.VpcAttachment.Options.DnsSupport
-		}
-		if resp.VpcAttachment.Options.Ipv6Support != nil {
-			f1.IPv6Support = resp.VpcAttachment.Options.Ipv6Support
-		}
-		if resp.VpcAttachment.Options.SecurityGroupReferencingSupport != nil {
-			f1.SecurityGroupReferencingSupport = resp.VpcAttachment.Options.SecurityGroupReferencingSupport
-		}
-		ko.Spec.Options = f1
+	if resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber != nil {
+		attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber)
+		ko.Status.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
 	} else {
-		ko.Spec.Options = nil
+		ko.Status.AttachmentPolicyRuleNumber = nil
 	}
-	if resp.VpcAttachment.SubnetArns != nil {
-		ko.Spec.SubnetARNs = aws.StringSlice(resp.VpcAttachment.SubnetArns)
+	if resp.VpcAttachment.Attachment.AttachmentType != "" {
+		ko.Status.AttachmentType = aws.String(string(resp.VpcAttachment.Attachment.AttachmentType))
 	} else {
-		ko.Spec.SubnetARNs = nil
+		ko.Status.AttachmentType = nil
+	}
+	if resp.VpcAttachment.Attachment.CoreNetworkArn != nil {
+		ko.Status.CoreNetworkARN = resp.VpcAttachment.Attachment.CoreNetworkArn
+	} else {
+		ko.Status.CoreNetworkARN = nil
+	}
+	if resp.VpcAttachment.Attachment.CoreNetworkId != nil {
+		ko.Spec.CoreNetworkID = resp.VpcAttachment.Attachment.CoreNetworkId
+	} else {
+		ko.Spec.CoreNetworkID = nil
+	}
+	if resp.VpcAttachment.Attachment.CreatedAt != nil {
+		ko.Status.CreatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.CreatedAt}
+	} else {
+		ko.Status.CreatedAt = nil
+	}
+	if resp.VpcAttachment.Attachment.EdgeLocation != nil {
+		ko.Status.EdgeLocation = resp.VpcAttachment.Attachment.EdgeLocation
+	} else {
+		ko.Status.EdgeLocation = nil
+	}
+	if resp.VpcAttachment.Attachment.EdgeLocations != nil {
+		ko.Status.EdgeLocations = aws.StringSlice(resp.VpcAttachment.Attachment.EdgeLocations)
+	} else {
+		ko.Status.EdgeLocations = nil
+	}
+	if resp.VpcAttachment.Attachment.LastModificationErrors != nil {
+		f8 := []*svcapitypes.AttachmentError{}
+		for _, f8iter := range resp.VpcAttachment.Attachment.LastModificationErrors {
+			f8elem := &svcapitypes.AttachmentError{}
+			if f8iter.Code != "" {
+				f8elem.Code = aws.String(string(f8iter.Code))
+			}
+			if f8iter.Message != nil {
+				f8elem.Message = f8iter.Message
+			}
+			if f8iter.RequestId != nil {
+				f8elem.RequestID = f8iter.RequestId
+			}
+			if f8iter.ResourceArn != nil {
+				f8elem.ResourceARN = f8iter.ResourceArn
+			}
+			f8 = append(f8, f8elem)
+		}
+		ko.Status.LastModificationErrors = f8
+	} else {
+		ko.Status.LastModificationErrors = nil
+	}
+	if resp.VpcAttachment.Attachment.NetworkFunctionGroupName != nil {
+		ko.Status.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.NetworkFunctionGroupName
+	} else {
+		ko.Status.NetworkFunctionGroupName = nil
+	}
+	if resp.VpcAttachment.Attachment.OwnerAccountId != nil {
+		ko.Status.OwnerAccountID = resp.VpcAttachment.Attachment.OwnerAccountId
+	} else {
+		ko.Status.OwnerAccountID = nil
+	}
+	if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange != nil {
+		f11 := &svcapitypes.ProposedNetworkFunctionGroupChange{}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber != nil {
+			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber)
+			f11.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
+		}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName != nil {
+			f11.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName
+		}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags != nil {
+			f11f2 := []*svcapitypes.Tag{}
+			for _, f11f2iter := range resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags {
+				f11f2elem := &svcapitypes.Tag{}
+				if f11f2iter.Key != nil {
+					f11f2elem.Key = f11f2iter.Key
+				}
+				if f11f2iter.Value != nil {
+					f11f2elem.Value = f11f2iter.Value
+				}
+				f11f2 = append(f11f2, f11f2elem)
+			}
+			f11.Tags = f11f2
+		}
+		ko.Status.ProposedNetworkFunctionGroupChange = f11
+	} else {
+		ko.Status.ProposedNetworkFunctionGroupChange = nil
+	}
+	if resp.VpcAttachment.Attachment.ProposedSegmentChange != nil {
+		f12 := &svcapitypes.ProposedSegmentChange{}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber != nil {
+			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber)
+			f12.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
+		}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName != nil {
+			f12.SegmentName = resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName
+		}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags != nil {
+			f12f2 := []*svcapitypes.Tag{}
+			for _, f12f2iter := range resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags {
+				f12f2elem := &svcapitypes.Tag{}
+				if f12f2iter.Key != nil {
+					f12f2elem.Key = f12f2iter.Key
+				}
+				if f12f2iter.Value != nil {
+					f12f2elem.Value = f12f2iter.Value
+				}
+				f12f2 = append(f12f2, f12f2elem)
+			}
+			f12.Tags = f12f2
+		}
+		ko.Status.ProposedSegmentChange = f12
+	} else {
+		ko.Status.ProposedSegmentChange = nil
+	}
+	if resp.VpcAttachment.Attachment.SegmentName != nil {
+		ko.Status.SegmentName = resp.VpcAttachment.Attachment.SegmentName
+	} else {
+		ko.Status.SegmentName = nil
+	}
+	if resp.VpcAttachment.Attachment.State != "" {
+		ko.Status.State = aws.String(string(resp.VpcAttachment.Attachment.State))
+	} else {
+		ko.Status.State = nil
+	}
+	if resp.VpcAttachment.Attachment.Tags != nil {
+		f15 := []*svcapitypes.Tag{}
+		for _, f15iter := range resp.VpcAttachment.Attachment.Tags {
+			f15elem := &svcapitypes.Tag{}
+			if f15iter.Key != nil {
+				f15elem.Key = f15iter.Key
+			}
+			if f15iter.Value != nil {
+				f15elem.Value = f15iter.Value
+			}
+			f15 = append(f15, f15elem)
+		}
+		ko.Spec.Tags = f15
+	} else {
+		ko.Spec.Tags = nil
+	}
+	if resp.VpcAttachment.Attachment.UpdatedAt != nil {
+		ko.Status.UpdatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.UpdatedAt}
+	} else {
+		ko.Status.UpdatedAt = nil
 	}
 
 	rm.setStatusDefaults(ko)
-	rm.syncTopLevelStatus(ko)
 	return &resource{ko}, nil
 }
 
@@ -530,14 +533,10 @@ func (rm *resourceManager) sdkUpdate(
 	defer func() {
 		exit(err)
 	}()
-	// Status.ResourceARN is not usable here: despite its "attachment
-	// resource ARN" documentation, the live API returns the ARN of the
-	// attached resource (the VPC itself), not the attachment. TagResource
-	// requires the attachment's own ARN, which attachmentARN derives from
-	// CoreNetworkARN + AttachmentID. See attachmentARN's doc comment in
-	// hook.go.
+	// Attachment.ResourceArn identifies the attached VPC, while the tag APIs
+	// require the Network Manager attachment ARN constructed from its ID.
 	if delta.DifferentAt("Spec.Tags") {
-		if arn := attachmentARN(latest.ko.Status.Attachment); arn != nil {
+		if arn := rm.attachmentARN(latest.ko.Status.AttachmentID); arn != nil {
 			if err := syncTags(
 				ctx, rm.sdkapi, rm.metrics, *arn,
 				desired.ko.Spec.Tags, latest.ko.Spec.Tags,
@@ -580,165 +579,166 @@ func (rm *resourceManager) sdkUpdate(
 	// the original Kubernetes object we passed to the function
 	ko := desired.ko.DeepCopy()
 
-	if resp.VpcAttachment.Attachment != nil {
-		f0 := &svcapitypes.Attachment{}
-		if resp.VpcAttachment.Attachment.AttachmentId != nil {
-			f0.AttachmentID = resp.VpcAttachment.Attachment.AttachmentId
-		}
-		if resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber != nil {
-			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber)
-			f0.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-		}
-		if resp.VpcAttachment.Attachment.AttachmentType != "" {
-			f0.AttachmentType = aws.String(string(resp.VpcAttachment.Attachment.AttachmentType))
-		}
-		if resp.VpcAttachment.Attachment.CoreNetworkArn != nil {
-			f0.CoreNetworkARN = resp.VpcAttachment.Attachment.CoreNetworkArn
-		}
-		if resp.VpcAttachment.Attachment.CoreNetworkId != nil {
-			f0.CoreNetworkID = resp.VpcAttachment.Attachment.CoreNetworkId
-		}
-		if resp.VpcAttachment.Attachment.CreatedAt != nil {
-			f0.CreatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.CreatedAt}
-		}
-		if resp.VpcAttachment.Attachment.EdgeLocation != nil {
-			f0.EdgeLocation = resp.VpcAttachment.Attachment.EdgeLocation
-		}
-		if resp.VpcAttachment.Attachment.EdgeLocations != nil {
-			f0.EdgeLocations = aws.StringSlice(resp.VpcAttachment.Attachment.EdgeLocations)
-		}
-		if resp.VpcAttachment.Attachment.LastModificationErrors != nil {
-			f0f8 := []*svcapitypes.AttachmentError{}
-			for _, f0f8iter := range resp.VpcAttachment.Attachment.LastModificationErrors {
-				f0f8elem := &svcapitypes.AttachmentError{}
-				if f0f8iter.Code != "" {
-					f0f8elem.Code = aws.String(string(f0f8iter.Code))
-				}
-				if f0f8iter.Message != nil {
-					f0f8elem.Message = f0f8iter.Message
-				}
-				if f0f8iter.RequestId != nil {
-					f0f8elem.RequestID = f0f8iter.RequestId
-				}
-				if f0f8iter.ResourceArn != nil {
-					f0f8elem.ResourceARN = f0f8iter.ResourceArn
-				}
-				f0f8 = append(f0f8, f0f8elem)
-			}
-			f0.LastModificationErrors = f0f8
-		}
-		if resp.VpcAttachment.Attachment.NetworkFunctionGroupName != nil {
-			f0.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.NetworkFunctionGroupName
-		}
-		if resp.VpcAttachment.Attachment.OwnerAccountId != nil {
-			f0.OwnerAccountID = resp.VpcAttachment.Attachment.OwnerAccountId
-		}
-		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange != nil {
-			f0f11 := &svcapitypes.ProposedNetworkFunctionGroupChange{}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber != nil {
-				attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber)
-				f0f11.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-			}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName != nil {
-				f0f11.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName
-			}
-			if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags != nil {
-				f0f11f2 := []*svcapitypes.Tag{}
-				for _, f0f11f2iter := range resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags {
-					f0f11f2elem := &svcapitypes.Tag{}
-					if f0f11f2iter.Key != nil {
-						f0f11f2elem.Key = f0f11f2iter.Key
-					}
-					if f0f11f2iter.Value != nil {
-						f0f11f2elem.Value = f0f11f2iter.Value
-					}
-					f0f11f2 = append(f0f11f2, f0f11f2elem)
-				}
-				f0f11.Tags = f0f11f2
-			}
-			f0.ProposedNetworkFunctionGroupChange = f0f11
-		}
-		if resp.VpcAttachment.Attachment.ProposedSegmentChange != nil {
-			f0f12 := &svcapitypes.ProposedSegmentChange{}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber != nil {
-				attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber)
-				f0f12.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
-			}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName != nil {
-				f0f12.SegmentName = resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName
-			}
-			if resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags != nil {
-				f0f12f2 := []*svcapitypes.Tag{}
-				for _, f0f12f2iter := range resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags {
-					f0f12f2elem := &svcapitypes.Tag{}
-					if f0f12f2iter.Key != nil {
-						f0f12f2elem.Key = f0f12f2iter.Key
-					}
-					if f0f12f2iter.Value != nil {
-						f0f12f2elem.Value = f0f12f2iter.Value
-					}
-					f0f12f2 = append(f0f12f2, f0f12f2elem)
-				}
-				f0f12.Tags = f0f12f2
-			}
-			f0.ProposedSegmentChange = f0f12
-		}
-		if resp.VpcAttachment.Attachment.ResourceArn != nil {
-			f0.ResourceARN = resp.VpcAttachment.Attachment.ResourceArn
-		}
-		if resp.VpcAttachment.Attachment.SegmentName != nil {
-			f0.SegmentName = resp.VpcAttachment.Attachment.SegmentName
-		}
-		if resp.VpcAttachment.Attachment.State != "" {
-			f0.State = aws.String(string(resp.VpcAttachment.Attachment.State))
-		}
-		if resp.VpcAttachment.Attachment.Tags != nil {
-			f0f16 := []*svcapitypes.Tag{}
-			for _, f0f16iter := range resp.VpcAttachment.Attachment.Tags {
-				f0f16elem := &svcapitypes.Tag{}
-				if f0f16iter.Key != nil {
-					f0f16elem.Key = f0f16iter.Key
-				}
-				if f0f16iter.Value != nil {
-					f0f16elem.Value = f0f16iter.Value
-				}
-				f0f16 = append(f0f16, f0f16elem)
-			}
-			f0.Tags = f0f16
-		}
-		if resp.VpcAttachment.Attachment.UpdatedAt != nil {
-			f0.UpdatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.UpdatedAt}
-		}
-		ko.Status.Attachment = f0
+	if resp.VpcAttachment.Attachment.AttachmentId != nil {
+		ko.Status.AttachmentID = resp.VpcAttachment.Attachment.AttachmentId
 	} else {
-		ko.Status.Attachment = nil
+		ko.Status.AttachmentID = nil
 	}
-	if resp.VpcAttachment.Options != nil {
-		f1 := &svcapitypes.VPCOptions{}
-		if resp.VpcAttachment.Options.ApplianceModeSupport != nil {
-			f1.ApplianceModeSupport = resp.VpcAttachment.Options.ApplianceModeSupport
-		}
-		if resp.VpcAttachment.Options.DnsSupport != nil {
-			f1.DNSSupport = resp.VpcAttachment.Options.DnsSupport
-		}
-		if resp.VpcAttachment.Options.Ipv6Support != nil {
-			f1.IPv6Support = resp.VpcAttachment.Options.Ipv6Support
-		}
-		if resp.VpcAttachment.Options.SecurityGroupReferencingSupport != nil {
-			f1.SecurityGroupReferencingSupport = resp.VpcAttachment.Options.SecurityGroupReferencingSupport
-		}
-		ko.Spec.Options = f1
+	if resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber != nil {
+		attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.AttachmentPolicyRuleNumber)
+		ko.Status.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
 	} else {
-		ko.Spec.Options = nil
+		ko.Status.AttachmentPolicyRuleNumber = nil
 	}
-	if resp.VpcAttachment.SubnetArns != nil {
-		ko.Spec.SubnetARNs = aws.StringSlice(resp.VpcAttachment.SubnetArns)
+	if resp.VpcAttachment.Attachment.AttachmentType != "" {
+		ko.Status.AttachmentType = aws.String(string(resp.VpcAttachment.Attachment.AttachmentType))
 	} else {
-		ko.Spec.SubnetARNs = nil
+		ko.Status.AttachmentType = nil
+	}
+	if resp.VpcAttachment.Attachment.CoreNetworkArn != nil {
+		ko.Status.CoreNetworkARN = resp.VpcAttachment.Attachment.CoreNetworkArn
+	} else {
+		ko.Status.CoreNetworkARN = nil
+	}
+	if resp.VpcAttachment.Attachment.CoreNetworkId != nil {
+		ko.Spec.CoreNetworkID = resp.VpcAttachment.Attachment.CoreNetworkId
+	} else {
+		ko.Spec.CoreNetworkID = nil
+	}
+	if resp.VpcAttachment.Attachment.CreatedAt != nil {
+		ko.Status.CreatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.CreatedAt}
+	} else {
+		ko.Status.CreatedAt = nil
+	}
+	if resp.VpcAttachment.Attachment.EdgeLocation != nil {
+		ko.Status.EdgeLocation = resp.VpcAttachment.Attachment.EdgeLocation
+	} else {
+		ko.Status.EdgeLocation = nil
+	}
+	if resp.VpcAttachment.Attachment.EdgeLocations != nil {
+		ko.Status.EdgeLocations = aws.StringSlice(resp.VpcAttachment.Attachment.EdgeLocations)
+	} else {
+		ko.Status.EdgeLocations = nil
+	}
+	if resp.VpcAttachment.Attachment.LastModificationErrors != nil {
+		f8 := []*svcapitypes.AttachmentError{}
+		for _, f8iter := range resp.VpcAttachment.Attachment.LastModificationErrors {
+			f8elem := &svcapitypes.AttachmentError{}
+			if f8iter.Code != "" {
+				f8elem.Code = aws.String(string(f8iter.Code))
+			}
+			if f8iter.Message != nil {
+				f8elem.Message = f8iter.Message
+			}
+			if f8iter.RequestId != nil {
+				f8elem.RequestID = f8iter.RequestId
+			}
+			if f8iter.ResourceArn != nil {
+				f8elem.ResourceARN = f8iter.ResourceArn
+			}
+			f8 = append(f8, f8elem)
+		}
+		ko.Status.LastModificationErrors = f8
+	} else {
+		ko.Status.LastModificationErrors = nil
+	}
+	if resp.VpcAttachment.Attachment.NetworkFunctionGroupName != nil {
+		ko.Status.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.NetworkFunctionGroupName
+	} else {
+		ko.Status.NetworkFunctionGroupName = nil
+	}
+	if resp.VpcAttachment.Attachment.OwnerAccountId != nil {
+		ko.Status.OwnerAccountID = resp.VpcAttachment.Attachment.OwnerAccountId
+	} else {
+		ko.Status.OwnerAccountID = nil
+	}
+	if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange != nil {
+		f11 := &svcapitypes.ProposedNetworkFunctionGroupChange{}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber != nil {
+			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.AttachmentPolicyRuleNumber)
+			f11.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
+		}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName != nil {
+			f11.NetworkFunctionGroupName = resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.NetworkFunctionGroupName
+		}
+		if resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags != nil {
+			f11f2 := []*svcapitypes.Tag{}
+			for _, f11f2iter := range resp.VpcAttachment.Attachment.ProposedNetworkFunctionGroupChange.Tags {
+				f11f2elem := &svcapitypes.Tag{}
+				if f11f2iter.Key != nil {
+					f11f2elem.Key = f11f2iter.Key
+				}
+				if f11f2iter.Value != nil {
+					f11f2elem.Value = f11f2iter.Value
+				}
+				f11f2 = append(f11f2, f11f2elem)
+			}
+			f11.Tags = f11f2
+		}
+		ko.Status.ProposedNetworkFunctionGroupChange = f11
+	} else {
+		ko.Status.ProposedNetworkFunctionGroupChange = nil
+	}
+	if resp.VpcAttachment.Attachment.ProposedSegmentChange != nil {
+		f12 := &svcapitypes.ProposedSegmentChange{}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber != nil {
+			attachmentPolicyRuleNumberCopy := int64(*resp.VpcAttachment.Attachment.ProposedSegmentChange.AttachmentPolicyRuleNumber)
+			f12.AttachmentPolicyRuleNumber = &attachmentPolicyRuleNumberCopy
+		}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName != nil {
+			f12.SegmentName = resp.VpcAttachment.Attachment.ProposedSegmentChange.SegmentName
+		}
+		if resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags != nil {
+			f12f2 := []*svcapitypes.Tag{}
+			for _, f12f2iter := range resp.VpcAttachment.Attachment.ProposedSegmentChange.Tags {
+				f12f2elem := &svcapitypes.Tag{}
+				if f12f2iter.Key != nil {
+					f12f2elem.Key = f12f2iter.Key
+				}
+				if f12f2iter.Value != nil {
+					f12f2elem.Value = f12f2iter.Value
+				}
+				f12f2 = append(f12f2, f12f2elem)
+			}
+			f12.Tags = f12f2
+		}
+		ko.Status.ProposedSegmentChange = f12
+	} else {
+		ko.Status.ProposedSegmentChange = nil
+	}
+	if resp.VpcAttachment.Attachment.SegmentName != nil {
+		ko.Status.SegmentName = resp.VpcAttachment.Attachment.SegmentName
+	} else {
+		ko.Status.SegmentName = nil
+	}
+	if resp.VpcAttachment.Attachment.State != "" {
+		ko.Status.State = aws.String(string(resp.VpcAttachment.Attachment.State))
+	} else {
+		ko.Status.State = nil
+	}
+	if resp.VpcAttachment.Attachment.Tags != nil {
+		f15 := []*svcapitypes.Tag{}
+		for _, f15iter := range resp.VpcAttachment.Attachment.Tags {
+			f15elem := &svcapitypes.Tag{}
+			if f15iter.Key != nil {
+				f15elem.Key = f15iter.Key
+			}
+			if f15iter.Value != nil {
+				f15elem.Value = f15iter.Value
+			}
+			f15 = append(f15, f15elem)
+		}
+		ko.Spec.Tags = f15
+	} else {
+		ko.Spec.Tags = nil
+	}
+	if resp.VpcAttachment.Attachment.UpdatedAt != nil {
+		ko.Status.UpdatedAt = &metav1.Time{*resp.VpcAttachment.Attachment.UpdatedAt}
+	} else {
+		ko.Status.UpdatedAt = nil
 	}
 
 	rm.setStatusDefaults(ko)
-	rm.syncTopLevelStatus(ko)
 	return &resource{ko}, nil
 }
 
@@ -784,7 +784,47 @@ func (rm *resourceManager) sdkDelete(
 	defer func() {
 		exit(err)
 	}()
-	return rm.customDeleteVpcAttachment(ctx, r)
+	// If CreateVpcAttachment failed before returning an identifier, there is no
+	// AWS attachment to delete and the finalizer can be released.
+	if r.ko.Status.AttachmentID == nil {
+		return nil, nil
+	}
+
+	input, err := rm.newDeleteRequestPayload(r)
+	if err != nil {
+		return nil, err
+	}
+	var resp *svcsdk.DeleteAttachmentOutput
+	_ = resp
+	resp, err = rm.sdkapi.DeleteAttachment(ctx, input)
+	rm.metrics.RecordAPICall("DELETE", "DeleteAttachment", err)
+	// DeleteAttachment can reject a request while a Cloud WAN state transition
+	// is still in progress. Requeue this specific transient validation response;
+	// other validation errors retain their normal terminal behavior.
+	if err != nil && isAttachmentStateTransitionError(err) {
+		return r, requeueWaitWhileDeleting
+	}
+	// A successful DeleteAttachment call starts an asynchronous transition.
+	// Keep the finalizer until a later ReadOne observes ResourceNotFoundException.
+	if err == nil {
+		return r, requeueWaitWhileDeleting
+	}
+
+	return nil, err
+}
+
+// newDeleteRequestPayload returns an SDK-specific struct for the HTTP request
+// payload of the Delete API call for the resource
+func (rm *resourceManager) newDeleteRequestPayload(
+	r *resource,
+) (*svcsdk.DeleteAttachmentInput, error) {
+	res := &svcsdk.DeleteAttachmentInput{}
+
+	if r.ko.Status.AttachmentID != nil {
+		res.AttachmentId = r.ko.Status.AttachmentID
+	}
+
+	return res, nil
 }
 
 // setStatusDefaults sets default properties into supplied custom resource

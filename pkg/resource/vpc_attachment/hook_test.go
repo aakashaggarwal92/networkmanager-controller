@@ -19,7 +19,9 @@ import (
 	"sort"
 	"testing"
 
+	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
 	ackcompare "github.com/aws-controllers-k8s/runtime/pkg/compare"
+	svcsdktypes "github.com/aws/aws-sdk-go-v2/service/networkmanager/types"
 	"github.com/aws/smithy-go"
 
 	svcapitypes "github.com/aws-controllers-k8s/networkmanager-controller/apis/v1alpha1"
@@ -28,6 +30,7 @@ import (
 )
 
 func strPtr(s string) *string { return &s }
+func boolPtr(b bool) *bool    { return &b }
 
 // sortedCopy returns a sorted copy of a string slice so test assertions do
 // not depend on map iteration order.
@@ -131,182 +134,96 @@ func TestSubnetARNDelta_IdempotentRetry(t *testing.T) {
 	assert.Empty(t, toRemove)
 }
 
-func TestSyncTopLevelStatus(t *testing.T) {
-	tests := []struct {
-		name            string
-		attachment      *svcapitypes.Attachment
-		wantAttachID    *string
-		wantState       *string
-		wantResourceARN *string
-		wantTags        []*svcapitypes.Tag
-	}{
-		{
-			name:            "nil attachment leaves top-level fields untouched",
-			attachment:      nil,
-			wantAttachID:    nil,
-			wantState:       nil,
-			wantResourceARN: nil,
-			wantTags:        nil,
-		},
-		{
-			name: "populated attachment promotes all three fields",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID: strPtr("attachment-0123456789abcdef0"),
-				State:        strPtr("AVAILABLE"),
-				ResourceARN:  strPtr("arn:aws:networkmanager::123456789012:attachment/attachment-0123456789abcdef0"),
-			},
-			wantAttachID:    strPtr("attachment-0123456789abcdef0"),
-			wantState:       strPtr("AVAILABLE"),
-			wantResourceARN: strPtr("arn:aws:networkmanager::123456789012:attachment/attachment-0123456789abcdef0"),
-			wantTags:        nil,
-		},
-		{
-			name: "partially populated attachment (pending acceptance has no ResourceARN yet)",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID: strPtr("attachment-0123456789abcdef0"),
-				State:        strPtr("PENDING_ATTACHMENT_ACCEPTANCE"),
-			},
-			wantAttachID:    strPtr("attachment-0123456789abcdef0"),
-			wantState:       strPtr("PENDING_ATTACHMENT_ACCEPTANCE"),
-			wantResourceARN: nil,
-			wantTags:        nil,
-		},
-		{
-			// Tags live nested under Attachment in every Create/Read/Update
-			// response, never at the top level, so there is no generator
-			// `from:` directive that can wire Spec.Tags automatically (unlike
-			// GlobalNetwork, whose Tags member is top-level). Without this
-			// promotion, Spec.Tags only ever reflects the controller's last
-			// desired write, delta.DifferentAt("Spec.Tags") never observes
-			// drift against AWS, and syncTags (TagResource/UntagResource)
-			// never fires.
-			name: "populated attachment promotes tags into Spec.Tags",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID: strPtr("attachment-0123456789abcdef0"),
-				State:        strPtr("AVAILABLE"),
-				Tags: []*svcapitypes.Tag{
-					{Key: strPtr("env"), Value: strPtr("prod")},
-				},
-			},
-			wantAttachID: strPtr("attachment-0123456789abcdef0"),
-			wantState:    strPtr("AVAILABLE"),
-			wantTags: []*svcapitypes.Tag{
-				{Key: strPtr("env"), Value: strPtr("prod")},
-			},
-		},
-		{
-			// A tag removed in AWS (directly, or via a prior UntagResource
-			// call) must clear from Spec.Tags too, not linger from a stale
-			// previous sync.
-			name: "attachment with no tags clears Spec.Tags",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID: strPtr("attachment-0123456789abcdef0"),
-				State:        strPtr("AVAILABLE"),
-				Tags:         nil,
-			},
-			wantAttachID: strPtr("attachment-0123456789abcdef0"),
-			wantState:    strPtr("AVAILABLE"),
-			wantTags:     nil,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rm := &resourceManager{}
-			ko := &svcapitypes.VPCAttachment{}
-			ko.Status.Attachment = tt.attachment
-
-			rm.syncTopLevelStatus(ko)
-
-			assert.Equal(t, tt.wantAttachID, ko.Status.AttachmentID)
-			assert.Equal(t, tt.wantState, ko.Status.State)
-			assert.Equal(t, tt.wantResourceARN, ko.Status.ResourceARN)
-			assert.Equal(t, tt.wantTags, ko.Spec.Tags)
-		})
-	}
-}
-
-// TestSyncTopLevelStatus_DoesNotClearOnNilAttachment verifies that a nil
-// Status.Attachment (for example, a response shape that omitted it) does
-// not wipe out previously-synced top-level fields. The hook should be a
-// no-op in that case, not a reset.
-func TestSyncTopLevelStatus_DoesNotClearOnNilAttachment(t *testing.T) {
+func TestSyncVPCAttachmentSpec(t *testing.T) {
 	rm := &resourceManager{}
-	ko := &svcapitypes.VPCAttachment{}
-	ko.Status.AttachmentID = strPtr("attachment-0123456789abcdef0")
-	ko.Status.State = strPtr("AVAILABLE")
-	ko.Status.Attachment = nil
 
-	rm.syncTopLevelStatus(ko)
+	t.Run("nil response leaves existing values unchanged", func(t *testing.T) {
+		ko := &svcapitypes.VPCAttachment{}
+		ko.Spec.Options = &svcapitypes.VPCOptions{DNSSupport: boolPtr(true)}
+		ko.Spec.SubnetARNs = []*string{strPtr("arn:subnet-existing")}
 
-	assert.Equal(t, strPtr("attachment-0123456789abcdef0"), ko.Status.AttachmentID)
-	assert.Equal(t, strPtr("AVAILABLE"), ko.Status.State)
+		rm.syncVPCAttachmentSpec(ko, nil)
+
+		assert.Equal(t, boolPtr(true), ko.Spec.Options.DNSSupport)
+		assert.Equal(t, []*string{strPtr("arn:subnet-existing")}, ko.Spec.SubnetARNs)
+	})
+
+	t.Run("response refreshes mutable options and subnets", func(t *testing.T) {
+		applianceMode := false
+		dnsSupport := true
+		ipv6Support := false
+		securityGroupReferencing := true
+		ko := &svcapitypes.VPCAttachment{}
+		observed := &svcsdktypes.VpcAttachment{
+			Options: &svcsdktypes.VpcOptions{
+				ApplianceModeSupport:            &applianceMode,
+				DnsSupport:                      &dnsSupport,
+				Ipv6Support:                     &ipv6Support,
+				SecurityGroupReferencingSupport: &securityGroupReferencing,
+			},
+			SubnetArns: []string{"arn:subnet-1", "arn:subnet-2"},
+		}
+
+		rm.syncVPCAttachmentSpec(ko, observed)
+
+		require.NotNil(t, ko.Spec.Options)
+		assert.Equal(t, &applianceMode, ko.Spec.Options.ApplianceModeSupport)
+		assert.Equal(t, &dnsSupport, ko.Spec.Options.DNSSupport)
+		assert.Equal(t, &ipv6Support, ko.Spec.Options.IPv6Support)
+		assert.Equal(t, &securityGroupReferencing, ko.Spec.Options.SecurityGroupReferencingSupport)
+		assert.Equal(t, []*string{strPtr("arn:subnet-1"), strPtr("arn:subnet-2")}, ko.Spec.SubnetARNs)
+	})
+
+	t.Run("empty response clears previously observed values", func(t *testing.T) {
+		ko := &svcapitypes.VPCAttachment{}
+		ko.Spec.Options = &svcapitypes.VPCOptions{DNSSupport: boolPtr(true)}
+		ko.Spec.SubnetARNs = []*string{strPtr("arn:subnet-existing")}
+
+		rm.syncVPCAttachmentSpec(ko, &svcsdktypes.VpcAttachment{})
+
+		assert.Nil(t, ko.Spec.Options)
+		assert.Nil(t, ko.Spec.SubnetARNs)
+	})
 }
 
-// TestAttachmentARN covers the ARN-derivation logic that corrects a
-// production bug found during live AWS E2E testing: TagResource called with
-// Status.ResourceARN (the attached VPC's own ARN, despite its "attachment
-// resource ARN" documentation) returned a 404 ResourceNotFoundException.
-// attachmentARN instead derives the attachment's own ARN from
-// CoreNetworkARN + AttachmentID, which ListTagsForResource confirmed is the
-// correct identifier for this resource type.
 func TestAttachmentARN(t *testing.T) {
 	tests := []struct {
-		name       string
-		attachment *svcapitypes.Attachment
-		want       *string
+		name         string
+		partition    string
+		accountID    string
+		attachmentID *string
+		want         *string
 	}{
 		{
-			name:       "nil attachment returns nil",
-			attachment: nil,
-			want:       nil,
+			name:         "commercial partition",
+			partition:    "aws",
+			accountID:    "123456789012",
+			attachmentID: strPtr("attachment-00dc678834b8a2ba5"),
+			want:         strPtr("arn:aws:networkmanager::123456789012:attachment/attachment-00dc678834b8a2ba5"),
 		},
 		{
-			name: "populated attachment derives attachment ARN from CoreNetworkARN",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID:   strPtr("attachment-00dc678834b8a2ba5"),
-				CoreNetworkARN: strPtr("arn:aws:networkmanager::123456789012:core-network/core-network-092d1eca08b41291d"),
-				// ResourceARN is the attached VPC's own ARN; it must not
-				// appear in, or influence, the derived attachment ARN.
-				ResourceARN: strPtr("arn:aws:ec2:us-east-1:123456789012:vpc/vpc-057864d613ddcfb6f"),
-			},
-			want: strPtr("arn:aws:networkmanager::123456789012:attachment/attachment-00dc678834b8a2ba5"),
+			name:         "non-commercial partition",
+			partition:    "aws-us-gov",
+			accountID:    "123456789012",
+			attachmentID: strPtr("attachment-00dc678834b8a2ba5"),
+			want:         strPtr("arn:aws-us-gov:networkmanager::123456789012:attachment/attachment-00dc678834b8a2ba5"),
 		},
 		{
-			name: "non-aws partition is preserved from CoreNetworkARN rather than hardcoded",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID:   strPtr("attachment-00dc678834b8a2ba5"),
-				CoreNetworkARN: strPtr("arn:aws-us-gov:networkmanager::123456789012:core-network/core-network-092d1eca08b41291d"),
-			},
-			want: strPtr("arn:aws-us-gov:networkmanager::123456789012:attachment/attachment-00dc678834b8a2ba5"),
-		},
-		{
-			name: "nil CoreNetworkARN returns nil",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID: strPtr("attachment-00dc678834b8a2ba5"),
-			},
-			want: nil,
-		},
-		{
-			name: "nil AttachmentID returns nil",
-			attachment: &svcapitypes.Attachment{
-				CoreNetworkARN: strPtr("arn:aws:networkmanager::123456789012:core-network/core-network-092d1eca08b41291d"),
-			},
-			want: nil,
-		},
-		{
-			name: "CoreNetworkARN missing the expected core-network segment returns nil",
-			attachment: &svcapitypes.Attachment{
-				AttachmentID:   strPtr("attachment-00dc678834b8a2ba5"),
-				CoreNetworkARN: strPtr("not-a-recognizable-arn"),
-			},
-			want: nil,
+			name:         "missing attachment ID",
+			partition:    "aws",
+			accountID:    "123456789012",
+			attachmentID: nil,
+			want:         nil,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := attachmentARN(tt.attachment)
+			rm := &resourceManager{
+				awsPartition: ackv1alpha1.AWSPartition(tt.partition),
+				awsAccountID: ackv1alpha1.AWSAccountID(tt.accountID),
+			}
+			got := rm.attachmentARN(tt.attachmentID)
 			if tt.want == nil {
 				assert.Nil(t, got)
 				return
@@ -372,7 +289,7 @@ func TestIsAttachmentStateTransitionError(t *testing.T) {
 	}
 }
 
-func TestVpcOptionsRequestPayloads(t *testing.T) {
+func TestRequestPayloads(t *testing.T) {
 	applianceMode := false
 	dnsSupport := true
 	ipv6Support := false
@@ -407,6 +324,7 @@ func TestVpcOptionsRequestPayloads(t *testing.T) {
 		assert.True(t, *input.Options.DnsSupport)
 		assert.False(t, *input.Options.Ipv6Support)
 		assert.True(t, *input.Options.SecurityGroupReferencingSupport)
+		assert.Nil(t, input.RoutingPolicyLabel)
 	})
 
 	t.Run("update payload preserves explicit boolean values", func(t *testing.T) {
@@ -418,5 +336,11 @@ func TestVpcOptionsRequestPayloads(t *testing.T) {
 		assert.Same(t, r.ko.Spec.Options.DNSSupport, input.Options.DnsSupport)
 		assert.Same(t, r.ko.Spec.Options.IPv6Support, input.Options.Ipv6Support)
 		assert.Same(t, r.ko.Spec.Options.SecurityGroupReferencingSupport, input.Options.SecurityGroupReferencingSupport)
+	})
+
+	t.Run("delete payload uses generated attachment ID", func(t *testing.T) {
+		input, err := rm.newDeleteRequestPayload(r)
+		require.NoError(t, err)
+		assert.Equal(t, &attachmentID, input.AttachmentId)
 	})
 }

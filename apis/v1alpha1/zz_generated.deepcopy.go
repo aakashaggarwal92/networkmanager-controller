@@ -128,11 +128,6 @@ func (in *Attachment) DeepCopyInto(out *Attachment) {
 		*out = new(ProposedSegmentChange)
 		(*in).DeepCopyInto(*out)
 	}
-	if in.ResourceARN != nil {
-		in, out := &in.ResourceARN, &out.ResourceARN
-		*out = new(string)
-		**out = **in
-	}
 	if in.SegmentName != nil {
 		in, out := &in.SegmentName, &out.SegmentName
 		*out = new(string)
@@ -2352,18 +2347,79 @@ func (in *VPCAttachmentStatus) DeepCopyInto(out *VPCAttachmentStatus) {
 			}
 		}
 	}
-	if in.Attachment != nil {
-		in, out := &in.Attachment, &out.Attachment
-		*out = new(Attachment)
-		(*in).DeepCopyInto(*out)
-	}
 	if in.AttachmentID != nil {
 		in, out := &in.AttachmentID, &out.AttachmentID
 		*out = new(string)
 		**out = **in
 	}
-	if in.ResourceARN != nil {
-		in, out := &in.ResourceARN, &out.ResourceARN
+	if in.AttachmentPolicyRuleNumber != nil {
+		in, out := &in.AttachmentPolicyRuleNumber, &out.AttachmentPolicyRuleNumber
+		*out = new(int64)
+		**out = **in
+	}
+	if in.AttachmentType != nil {
+		in, out := &in.AttachmentType, &out.AttachmentType
+		*out = new(string)
+		**out = **in
+	}
+	if in.CoreNetworkARN != nil {
+		in, out := &in.CoreNetworkARN, &out.CoreNetworkARN
+		*out = new(string)
+		**out = **in
+	}
+	if in.CreatedAt != nil {
+		in, out := &in.CreatedAt, &out.CreatedAt
+		*out = (*in).DeepCopy()
+	}
+	if in.EdgeLocation != nil {
+		in, out := &in.EdgeLocation, &out.EdgeLocation
+		*out = new(string)
+		**out = **in
+	}
+	if in.EdgeLocations != nil {
+		in, out := &in.EdgeLocations, &out.EdgeLocations
+		*out = make([]*string, len(*in))
+		for i := range *in {
+			if (*in)[i] != nil {
+				in, out := &(*in)[i], &(*out)[i]
+				*out = new(string)
+				**out = **in
+			}
+		}
+	}
+	if in.LastModificationErrors != nil {
+		in, out := &in.LastModificationErrors, &out.LastModificationErrors
+		*out = make([]*AttachmentError, len(*in))
+		for i := range *in {
+			if (*in)[i] != nil {
+				in, out := &(*in)[i], &(*out)[i]
+				*out = new(AttachmentError)
+				(*in).DeepCopyInto(*out)
+			}
+		}
+	}
+	if in.NetworkFunctionGroupName != nil {
+		in, out := &in.NetworkFunctionGroupName, &out.NetworkFunctionGroupName
+		*out = new(string)
+		**out = **in
+	}
+	if in.OwnerAccountID != nil {
+		in, out := &in.OwnerAccountID, &out.OwnerAccountID
+		*out = new(string)
+		**out = **in
+	}
+	if in.ProposedNetworkFunctionGroupChange != nil {
+		in, out := &in.ProposedNetworkFunctionGroupChange, &out.ProposedNetworkFunctionGroupChange
+		*out = new(ProposedNetworkFunctionGroupChange)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.ProposedSegmentChange != nil {
+		in, out := &in.ProposedSegmentChange, &out.ProposedSegmentChange
+		*out = new(ProposedSegmentChange)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.SegmentName != nil {
+		in, out := &in.SegmentName, &out.SegmentName
 		*out = new(string)
 		**out = **in
 	}
@@ -2371,6 +2427,10 @@ func (in *VPCAttachmentStatus) DeepCopyInto(out *VPCAttachmentStatus) {
 		in, out := &in.State, &out.State
 		*out = new(string)
 		**out = **in
+	}
+	if in.UpdatedAt != nil {
+		in, out := &in.UpdatedAt, &out.UpdatedAt
+		*out = (*in).DeepCopy()
 	}
 }
 
