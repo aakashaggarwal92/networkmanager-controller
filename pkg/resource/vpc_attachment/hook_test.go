@@ -135,7 +135,10 @@ func TestSubnetARNDelta_IdempotentRetry(t *testing.T) {
 }
 
 func TestSyncVPCAttachmentSpec(t *testing.T) {
-	rm := &resourceManager{}
+	rm := &resourceManager{
+		awsPartition: ackv1alpha1.AWSPartition("aws"),
+		awsAccountID: ackv1alpha1.AWSAccountID("123456789012"),
+	}
 
 	t.Run("nil response leaves existing values unchanged", func(t *testing.T) {
 		ko := &svcapitypes.VPCAttachment{}
@@ -154,6 +157,7 @@ func TestSyncVPCAttachmentSpec(t *testing.T) {
 		ipv6Support := false
 		securityGroupReferencing := true
 		ko := &svcapitypes.VPCAttachment{}
+		ko.Status.AttachmentID = strPtr("attachment-00dc678834b8a2ba5")
 		observed := &svcsdktypes.VpcAttachment{
 			Options: &svcsdktypes.VpcOptions{
 				ApplianceModeSupport:            &applianceMode,
@@ -172,6 +176,13 @@ func TestSyncVPCAttachmentSpec(t *testing.T) {
 		assert.Equal(t, &ipv6Support, ko.Spec.Options.IPv6Support)
 		assert.Equal(t, &securityGroupReferencing, ko.Spec.Options.SecurityGroupReferencingSupport)
 		assert.Equal(t, []*string{strPtr("arn:subnet-1"), strPtr("arn:subnet-2")}, ko.Spec.SubnetARNs)
+		require.NotNil(t, ko.Status.ACKResourceMetadata)
+		require.NotNil(t, ko.Status.ACKResourceMetadata.ARN)
+		assert.Equal(
+			t,
+			ackv1alpha1.AWSResourceName("arn:aws:networkmanager::123456789012:attachment/attachment-00dc678834b8a2ba5"),
+			*ko.Status.ACKResourceMetadata.ARN,
+		)
 	})
 
 	t.Run("empty response clears previously observed values", func(t *testing.T) {

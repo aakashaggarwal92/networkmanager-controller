@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
 	ackrequeue "github.com/aws-controllers-k8s/runtime/pkg/requeue"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	svcsdktypes "github.com/aws/aws-sdk-go-v2/service/networkmanager/types"
@@ -73,6 +74,13 @@ func (rm *resourceManager) syncVPCAttachmentSpec(
 		ko.Spec.SubnetARNs = aws.StringSlice(observed.SubnetArns)
 	} else {
 		ko.Spec.SubnetARNs = nil
+	}
+	if arn := rm.attachmentARN(ko.Status.AttachmentID); arn != nil {
+		if ko.Status.ACKResourceMetadata == nil {
+			ko.Status.ACKResourceMetadata = &ackv1alpha1.ResourceMetadata{}
+		}
+		resourceARN := ackv1alpha1.AWSResourceName(*arn)
+		ko.Status.ACKResourceMetadata.ARN = &resourceARN
 	}
 }
 
