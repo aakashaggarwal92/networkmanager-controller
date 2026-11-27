@@ -1549,19 +1549,3 @@ Subdependencies:
 * `github.com/aws/aws-sdk-go-v2/internal/configsources`
 * `github.com/aws/aws-sdk-go-v2/internal/endpoints/v2`
 * `github.com/aws/smithy-go`
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
