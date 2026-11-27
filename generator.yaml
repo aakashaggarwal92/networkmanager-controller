@@ -82,7 +82,9 @@ resources:
       # The output wrapper flattens Attachment into top-level Status and Tags,
       # but Options and SubnetArns are siblings of Attachment. Refresh those
       # mutable Spec fields from GetVpcAttachment so update deltas compare
-      # against AWS state rather than the desired Kubernetes object.
+      # against AWS state rather than the desired Kubernetes object. Option
+      # members omitted from the CR stay unmanaged instead of adopting service
+      # defaults.
       sdk_read_one_post_set_output:
         code: rm.syncVPCAttachmentSpec(ko, resp.VpcAttachment)
       # DeleteAttachment is asynchronous. Guard a missing generated ID before

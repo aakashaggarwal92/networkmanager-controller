@@ -52,7 +52,9 @@ func isAttachmentStateTransitionError(err error) bool {
 // syncVPCAttachmentSpec refreshes mutable fields that are siblings of the
 // Attachment output wrapper. The generator flattens Attachment into top-level
 // Status and Spec.Tags; Options and SubnetArns still need to be observed from
-// the enclosing VpcAttachment response for accurate update deltas.
+// the enclosing VpcAttachment response for accurate update deltas. Option
+// members omitted from the desired resource remain unmanaged and are not
+// populated with service defaults.
 func (rm *resourceManager) syncVPCAttachmentSpec(
 	ko *svcapitypes.VPCAttachment,
 	observed *svcsdktypes.VpcAttachment,
@@ -60,15 +62,23 @@ func (rm *resourceManager) syncVPCAttachmentSpec(
 	if observed == nil {
 		return
 	}
-	if observed.Options != nil {
-		ko.Spec.Options = &svcapitypes.VPCOptions{
-			ApplianceModeSupport:            observed.Options.ApplianceModeSupport,
-			DNSSupport:                      observed.Options.DnsSupport,
-			IPv6Support:                     observed.Options.Ipv6Support,
-			SecurityGroupReferencingSupport: observed.Options.SecurityGroupReferencingSupport,
+	if ko.Spec.Options != nil {
+		var observedOptions svcsdktypes.VpcOptions
+		if observed.Options != nil {
+			observedOptions = *observed.Options
 		}
-	} else {
-		ko.Spec.Options = nil
+		if ko.Spec.Options.ApplianceModeSupport != nil {
+			ko.Spec.Options.ApplianceModeSupport = observedOptions.ApplianceModeSupport
+		}
+		if ko.Spec.Options.DNSSupport != nil {
+			ko.Spec.Options.DNSSupport = observedOptions.DnsSupport
+		}
+		if ko.Spec.Options.IPv6Support != nil {
+			ko.Spec.Options.IPv6Support = observedOptions.Ipv6Support
+		}
+		if ko.Spec.Options.SecurityGroupReferencingSupport != nil {
+			ko.Spec.Options.SecurityGroupReferencingSupport = observedOptions.SecurityGroupReferencingSupport
+		}
 	}
 	if observed.SubnetArns != nil {
 		ko.Spec.SubnetARNs = aws.StringSlice(observed.SubnetArns)

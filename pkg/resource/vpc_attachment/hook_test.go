@@ -151,12 +151,18 @@ func TestSyncVPCAttachmentSpec(t *testing.T) {
 		assert.Equal(t, []*string{strPtr("arn:subnet-existing")}, ko.Spec.SubnetARNs)
 	})
 
-	t.Run("response refreshes mutable options and subnets", func(t *testing.T) {
+	t.Run("response refreshes declared mutable options and subnets", func(t *testing.T) {
 		applianceMode := false
 		dnsSupport := true
 		ipv6Support := false
 		securityGroupReferencing := true
 		ko := &svcapitypes.VPCAttachment{}
+		ko.Spec.Options = &svcapitypes.VPCOptions{
+			ApplianceModeSupport:            boolPtr(true),
+			DNSSupport:                      boolPtr(false),
+			IPv6Support:                     boolPtr(true),
+			SecurityGroupReferencingSupport: boolPtr(false),
+		}
 		ko.Status.AttachmentID = strPtr("attachment-00dc678834b8a2ba5")
 		observed := &svcsdktypes.VpcAttachment{
 			Options: &svcsdktypes.VpcOptions{
@@ -185,14 +191,72 @@ func TestSyncVPCAttachmentSpec(t *testing.T) {
 		)
 	})
 
-	t.Run("empty response clears previously observed values", func(t *testing.T) {
+	t.Run("omitted options remain unmanaged when the service returns defaults", func(t *testing.T) {
+		desired := &svcapitypes.VPCAttachment{}
+		latest := desired.DeepCopy()
+		observed := &svcsdktypes.VpcAttachment{
+			Options: &svcsdktypes.VpcOptions{
+				ApplianceModeSupport:            boolPtr(false),
+				DnsSupport:                      boolPtr(true),
+				Ipv6Support:                     boolPtr(false),
+				SecurityGroupReferencingSupport: boolPtr(false),
+			},
+		}
+
+		rm.syncVPCAttachmentSpec(latest, observed)
+
+		assert.Nil(t, latest.Spec.Options)
+		delta := newResourceDelta(&resource{ko: desired}, &resource{ko: latest})
+		assert.False(t, delta.DifferentAt("Spec.Options"))
+	})
+
+	t.Run("partial options observe only declared members", func(t *testing.T) {
+		desired := &svcapitypes.VPCAttachment{}
+		desired.Spec.Options = &svcapitypes.VPCOptions{DNSSupport: boolPtr(true)}
+		latest := desired.DeepCopy()
+		observed := &svcsdktypes.VpcAttachment{
+			Options: &svcsdktypes.VpcOptions{
+				ApplianceModeSupport:            boolPtr(false),
+				DnsSupport:                      boolPtr(true),
+				Ipv6Support:                     boolPtr(false),
+				SecurityGroupReferencingSupport: boolPtr(false),
+			},
+		}
+
+		rm.syncVPCAttachmentSpec(latest, observed)
+
+		require.NotNil(t, latest.Spec.Options)
+		assert.Nil(t, latest.Spec.Options.ApplianceModeSupport)
+		assert.Equal(t, boolPtr(true), latest.Spec.Options.DNSSupport)
+		assert.Nil(t, latest.Spec.Options.IPv6Support)
+		assert.Nil(t, latest.Spec.Options.SecurityGroupReferencingSupport)
+		delta := newResourceDelta(&resource{ko: desired}, &resource{ko: latest})
+		assert.False(t, delta.DifferentAt("Spec.Options"))
+	})
+
+	t.Run("partial option drift remains detectable", func(t *testing.T) {
+		desired := &svcapitypes.VPCAttachment{}
+		desired.Spec.Options = &svcapitypes.VPCOptions{DNSSupport: boolPtr(true)}
+		latest := desired.DeepCopy()
+		observed := &svcsdktypes.VpcAttachment{
+			Options: &svcsdktypes.VpcOptions{DnsSupport: boolPtr(false)},
+		}
+
+		rm.syncVPCAttachmentSpec(latest, observed)
+
+		delta := newResourceDelta(&resource{ko: desired}, &resource{ko: latest})
+		assert.True(t, delta.DifferentAt("Spec.Options.DNSSupport"))
+	})
+
+	t.Run("missing observed options clear declared values for drift detection", func(t *testing.T) {
 		ko := &svcapitypes.VPCAttachment{}
 		ko.Spec.Options = &svcapitypes.VPCOptions{DNSSupport: boolPtr(true)}
 		ko.Spec.SubnetARNs = []*string{strPtr("arn:subnet-existing")}
 
 		rm.syncVPCAttachmentSpec(ko, &svcsdktypes.VpcAttachment{})
 
-		assert.Nil(t, ko.Spec.Options)
+		require.NotNil(t, ko.Spec.Options)
+		assert.Nil(t, ko.Spec.Options.DNSSupport)
 		assert.Nil(t, ko.Spec.SubnetARNs)
 	})
 }
