@@ -1,7 +1,7 @@
 ack_generate_info:
-  build_date: "2026-11-27T08:35:36Z"
+  build_date: "2026-11-27T08:44:04Z"
   build_hash: 4eb048cb2336ffc350361a62ff191de1a89402e7
-  go_version: go1.27.1
+  go_version: go1.27.4
   version: v0.66.0-7-g4eb048c
 api_directory_checksum: 5450481583c6f9cf0fa874f2fa541af21b0ba498
 api_version: v1alpha1
