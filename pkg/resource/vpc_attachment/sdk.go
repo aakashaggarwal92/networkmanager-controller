@@ -481,6 +481,11 @@ func (rm *resourceManager) sdkCreate(
 			}
 		}
 	}()
+	if ko.Spec.Tags != nil {
+		msg := "Secondary sync required; resource will be requeued"
+		ackcondition.SetSynced(&resource{ko}, corev1.ConditionFalse, &msg, nil)
+	}
+
 	return &resource{ko}, nil
 }
 
@@ -548,22 +553,6 @@ func (rm *resourceManager) sdkUpdate(
 	defer func() {
 		exit(err)
 	}()
-	// Tag APIs need the attachment ARN; Attachment.ResourceArn is the VPC ARN.
-	if delta.DifferentAt("Spec.Tags") {
-		if arn := rm.attachmentARN(latest.ko.Status.AttachmentID); arn != nil {
-			if err := syncTags(
-				ctx, rm.sdkapi, rm.metrics, *arn,
-				desired.ko.Spec.Tags, latest.ko.Spec.Tags,
-			); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if !delta.DifferentExcept("Spec.Tags") {
-		// Tag-only change: UpdateVpcAttachment has no Tags field.
-		return desired, nil
-	}
-
 	if latest.ko.Status.State != nil {
 		if !ackutil.InStrings(*latest.ko.Status.State, []string{"AVAILABLE"}) {
 			return nil, ackrequeue.NeededAfter(
@@ -572,6 +561,18 @@ func (rm *resourceManager) sdkUpdate(
 				time.Duration(30)*time.Second,
 			)
 		}
+	}
+
+	updatedDesired := desired.DeepCopy()
+	updatedDesired.SetStatus(latest)
+	if delta.DifferentAt("Spec.Tags") {
+		err = rm.syncTags(ctx, desired, latest)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !delta.DifferentExcept("Spec.Tags") {
+		return rm.concreteResource(updatedDesired), nil
 	}
 
 	input, err := rm.newUpdateRequestPayload(ctx, desired, delta)

@@ -18,15 +18,20 @@ import (
 	"errors"
 	"sort"
 	"testing"
+	"time"
 
 	ackv1alpha1 "github.com/aws-controllers-k8s/runtime/apis/core/v1alpha1"
 	ackcompare "github.com/aws-controllers-k8s/runtime/pkg/compare"
+	ackcondition "github.com/aws-controllers-k8s/runtime/pkg/condition"
+	ackerr "github.com/aws-controllers-k8s/runtime/pkg/errors"
+	ackrequeue "github.com/aws-controllers-k8s/runtime/pkg/requeue"
 	svcsdktypes "github.com/aws/aws-sdk-go-v2/service/networkmanager/types"
 	"github.com/aws/smithy-go"
 
 	svcapitypes "github.com/aws-controllers-k8s/networkmanager-controller/apis/v1alpha1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	corev1 "k8s.io/api/core/v1"
 )
 
 func strPtr(s string) *string { return &s }
@@ -418,4 +423,102 @@ func TestRequestPayloads(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, &attachmentID, input.AttachmentId)
 	})
+}
+
+// vpcAttachmentResource builds a resource with an attachment ID, the given
+// state, tags and subnets.
+func vpcAttachmentResource(state string, tags []*svcapitypes.Tag, subnets []*string) *resource {
+	r := &resource{ko: &svcapitypes.VPCAttachment{}}
+	r.ko.Status.AttachmentID = strPtr("attachment-0123456789abcdef0")
+	r.ko.Status.State = &state
+	r.ko.Spec.Tags = tags
+	r.ko.Spec.SubnetARNs = subnets
+	return r
+}
+
+func TestSdkUpdateRequeuesTagChangesUntilAvailable(t *testing.T) {
+	subnet1 := strPtr("arn:aws:ec2:us-west-2:123456789012:subnet/subnet-0123456789abcdef0")
+	subnet2 := strPtr("arn:aws:ec2:us-west-2:123456789012:subnet/subnet-0123456789abcdef1")
+	oldTags := []*svcapitypes.Tag{{Key: strPtr("k"), Value: strPtr("old")}}
+	newTags := []*svcapitypes.Tag{{Key: strPtr("k"), Value: strPtr("new")}}
+
+	for _, state := range []string{"UPDATING", "CREATING"} {
+		for name, desiredSubnets := range map[string][]*string{
+			"tags only":        {subnet1},
+			"tags and subnets": {subnet1, subnet2},
+		} {
+			t.Run(state+"/"+name, func(t *testing.T) {
+				desired := vpcAttachmentResource(state, newTags, desiredSubnets)
+				latest := vpcAttachmentResource(state, oldTags, []*string{subnet1})
+				delta := newResourceDelta(desired, latest)
+				require.True(t, delta.DifferentAt("Spec.Tags"))
+
+				// A nil sdkapi makes any AWS call panic, so this also proves
+				// no tag API call happens before the updateable guard.
+				rm := &resourceManager{
+					awsPartition: ackv1alpha1.AWSPartition("aws"),
+					awsAccountID: ackv1alpha1.AWSAccountID("123456789012"),
+				}
+				updated, err := rm.sdkUpdate(context.Background(), desired, latest, delta)
+				assert.Nil(t, updated)
+				var rq *ackrequeue.RequeueNeededAfter
+				require.True(t, errors.As(err, &rq), "expected requeue, got %v", err)
+				assert.Equal(t, 30*time.Second, rq.Duration())
+				assert.False(t, errors.Is(err, ackerr.Terminal))
+			})
+		}
+	}
+}
+
+func TestSyncTagsWithoutAttachmentID(t *testing.T) {
+	desired := vpcAttachmentResource("AVAILABLE",
+		[]*svcapitypes.Tag{{Key: strPtr("k"), Value: strPtr("new")}}, nil)
+	latest := vpcAttachmentResource("AVAILABLE",
+		[]*svcapitypes.Tag{{Key: strPtr("k"), Value: strPtr("old")}}, nil)
+	latest.ko.Status.AttachmentID = nil
+
+	// A nil sdkapi proves no tag API is called without an attachment ARN.
+	rm := &resourceManager{}
+	assert.NoError(t, rm.syncTags(context.Background(), desired, latest))
+}
+
+func TestSdkUpdateTagOnlyAvailableSkipsUpdate(t *testing.T) {
+	tagList := []*svcapitypes.Tag{{Key: strPtr("k"), Value: strPtr("v")}}
+	desired := vpcAttachmentResource("AVAILABLE", tagList, nil)
+	desired.ko.Status.State = nil
+	latest := vpcAttachmentResource("AVAILABLE", tagList, nil)
+	delta := ackcompare.NewDelta()
+	delta.Add("Spec.Tags", desired.ko.Spec.Tags, latest.ko.Spec.Tags)
+
+	// Identical tag lists make SyncTags a no-op, and a nil sdkapi proves
+	// UpdateVpcAttachment is not called for a tag-only delta.
+	rm := &resourceManager{
+		awsPartition: ackv1alpha1.AWSPartition("aws"),
+		awsAccountID: ackv1alpha1.AWSAccountID("123456789012"),
+	}
+	updated, err := rm.sdkUpdate(context.Background(), desired, latest, delta)
+	require.NoError(t, err)
+	require.NotNil(t, updated)
+	assert.Equal(t, desired.ko.Spec.Tags, updated.ko.Spec.Tags)
+	require.NotNil(t, updated.ko.Status.State)
+	assert.Equal(t, "AVAILABLE", *updated.ko.Status.State)
+}
+
+func TestSdkCreateMarksTagsPendingThenSyncs(t *testing.T) {
+	// sdkCreate sets this Synced=False marker when Spec.Tags is set. The
+	// runtime resets conditions on the next reconcile, and IsSynced decides
+	// from Status.State alone, so the marker cannot keep the resource unsynced.
+	r := vpcAttachmentResource("CREATING", nil, nil)
+	msg := "Secondary sync required; resource will be requeued"
+	ackcondition.SetSynced(r, corev1.ConditionFalse, &msg, nil)
+
+	rm := &resourceManager{}
+	synced, err := rm.IsSynced(context.Background(), r)
+	require.NoError(t, err)
+	assert.False(t, synced)
+
+	r.ko.Status.State = strPtr("AVAILABLE")
+	synced, err = rm.IsSynced(context.Background(), r)
+	require.NoError(t, err)
+	assert.True(t, synced)
 }

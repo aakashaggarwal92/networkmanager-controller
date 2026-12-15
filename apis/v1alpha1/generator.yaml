@@ -68,11 +68,10 @@ resources:
         set:
           - method: Update
             ignore: from
+        # TagResource/UntagResource; generated after the updateable guard
+        # because the tag APIs reject attachments that are not AVAILABLE.
+        custom_sync: {}
     hooks:
-      # UpdateVpcAttachmentInput has no Tags field; sync tags through
-      # TagResource/UntagResource and skip the API call for tag-only changes.
-      sdk_update_pre_build_request:
-        template_path: hooks/vpc_attachment/sdk_update_pre_build_request.go.tpl
       # Subnet changes use AddSubnetArns/RemoveSubnetArns, not SubnetArns.
       sdk_update_post_build_request:
         template_path: hooks/vpc_attachment/sdk_update_post_build_request.go.tpl

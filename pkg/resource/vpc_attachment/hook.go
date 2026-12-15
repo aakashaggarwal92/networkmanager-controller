@@ -14,6 +14,7 @@
 package vpc_attachment
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -30,8 +31,6 @@ import (
 )
 
 var (
-	// syncTags reuses the controller's shared tag synchronization helper.
-	syncTags = tags.SyncTags
 	// requeueWaitWhileDeleting keeps the finalizer while AWS completes an
 	// asynchronous attachment deletion or another state transition.
 	requeueWaitWhileDeleting = ackrequeue.NeededAfter(nil, 15*time.Second)
@@ -109,6 +108,23 @@ func (rm *resourceManager) attachmentARN(attachmentID *string) *string {
 		*attachmentID,
 	)
 	return &arn
+}
+
+// syncTags applies Spec.Tags through TagResource and UntagResource. The tag
+// APIs need the attachment ARN; Attachment.ResourceArn is the VPC ARN.
+func (rm *resourceManager) syncTags(
+	ctx context.Context,
+	desired *resource,
+	latest *resource,
+) error {
+	arn := rm.attachmentARN(latest.ko.Status.AttachmentID)
+	if arn == nil {
+		return nil
+	}
+	return tags.SyncTags(
+		ctx, rm.sdkapi, rm.metrics, *arn,
+		desired.ko.Spec.Tags, latest.ko.Spec.Tags,
+	)
 }
 
 // subnetARNDelta returns the exact subnet ARNs to add and remove for
