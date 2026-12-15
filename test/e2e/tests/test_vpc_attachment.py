@@ -44,6 +44,7 @@ TAG_POLL_SECONDS = 5
 TRANSITION_WAIT_PERIODS = 30
 TRANSITION_POLL_SECONDS = 2
 INITIAL_TAGS = [{"key": "initialtagkey", "value": "initialtagvalue"}]
+TRANSITION_TAGS = [{"key": "transitiontagkey", "value": "transitiontagvalue"}]
 
 
 def wait_for_attachment_tags(
@@ -154,6 +155,8 @@ class TestVPCAttachment:
         networkmanager_validator = NetworkManagerValidator(networkmanager_client)
 
         attachment_id = cr["status"]["attachmentID"]
+        assert k8s.wait_on_condition(ref, "ACK.ResourceSynced", "True", wait_periods=1)
+        assert_not_terminal(ref)
 
         networkmanager_validator.assert_vpc_attachment(attachment_id)
         vpc_attachment = networkmanager_validator.get_vpc_attachment(attachment_id)
@@ -211,6 +214,33 @@ class TestVPCAttachment:
         assert vpc_attachment["Options"]["DnsSupport"] is True
         assert k8s.get_resource(ref)["spec"]["tags"] == INITIAL_TAGS
 
+        # Tag APIs reject attachments that are not AVAILABLE. A tag-only
+        # change sent during a subnet update must requeue, not go Terminal,
+        # and apply once the attachment is AVAILABLE again.
+        k8s.patch_custom_resource(ref, {"spec": {"subnetARNs": [resources.SubnetArn1]}})
+        wait_for_attachment_not_available(networkmanager_client, attachment_id)
+        k8s.patch_custom_resource(ref, {"spec": {"tags": TRANSITION_TAGS}})
+        assert_not_terminal(ref)
+        time.sleep(MODIFY_WAIT_AFTER_SECONDS)
+        assert_not_terminal(ref)
+        transition_tags = wait_for_attachment_tags(
+            networkmanager_client,
+            attachment_id,
+            expected={"transitiontagkey": "transitiontagvalue"},
+            absent=("initialtagkey",),
+        )
+        tags.assert_ack_system_tags(tags=transition_tags)
+        tags.assert_equal_without_ack_tags(
+            expected={"transitiontagkey": "transitiontagvalue"},
+            actual=transition_tags,
+        )
+        assert k8s.wait_on_condition(ref, "ACK.ResourceSynced", "True", wait_periods=10)
+        assert_not_terminal(ref)
+
+        vpc_attachment = networkmanager_validator.get_vpc_attachment(attachment_id)
+        assert vpc_attachment["SubnetArns"] == [resources.SubnetArn1]
+        assert k8s.get_resource(ref)["spec"]["tags"] == TRANSITION_TAGS
+
         # Update tags only. This must route through TagResource/UntagResource
         # and must not call UpdateVpcAttachment, which has no Tags field.
         updates = {
@@ -221,7 +251,7 @@ class TestVPCAttachment:
             networkmanager_client,
             attachment_id,
             expected={"updatedtagkey": "updatedtagvalue"},
-            absent=("initialtagkey",),
+            absent=("initialtagkey", "transitiontagkey"),
         )
         tags.assert_ack_system_tags(tags=updated_tags)
         tags.assert_equal_without_ack_tags(
@@ -237,7 +267,7 @@ class TestVPCAttachment:
             networkmanager_client,
             attachment_id,
             expected={},
-            absent=("initialtagkey", "updatedtagkey"),
+            absent=("initialtagkey", "transitiontagkey", "updatedtagkey"),
         )
         tags.assert_ack_system_tags(tags=remaining_tags)
         tags.assert_equal_without_ack_tags(
