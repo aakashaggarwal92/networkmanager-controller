@@ -125,9 +125,11 @@ type VPCAttachmentStatus struct {
 // VPCAttachment is the Schema for the VPCAttachments API
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
+// +kubebuilder:printcolumn:name="STATE",type=string,priority=0,JSONPath=`.status.state`
 // +kubebuilder:printcolumn:name="ATTACHMENTID",type=string,priority=0,JSONPath=`.status.attachmentID`
 // +kubebuilder:printcolumn:name="CORENETWORKID",type=string,priority=1,JSONPath=`.spec.coreNetworkID`
-// +kubebuilder:printcolumn:name="STATE",type=string,priority=0,JSONPath=`.status.state`
+// +kubebuilder:printcolumn:name="Synced",type="string",priority=0,JSONPath=".status.conditions[?(@.type==\"ACK.ResourceSynced\")].status"
+// +kubebuilder:printcolumn:name="Age",type="date",priority=0,JSONPath=".metadata.creationTimestamp"
 type VPCAttachment struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

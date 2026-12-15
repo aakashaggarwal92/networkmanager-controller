@@ -15,6 +15,9 @@ spec:
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
+    - jsonPath: .status.state
+      name: STATE
+      type: string
     - jsonPath: .status.attachmentID
       name: ATTACHMENTID
       type: string
@@ -22,9 +25,12 @@ spec:
       name: CORENETWORKID
       priority: 1
       type: string
-    - jsonPath: .status.state
-      name: STATE
+    - jsonPath: .status.conditions[?(@.type=="ACK.ResourceSynced")].status
+      name: Synced
       type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
     name: v1alpha1
     schema:
       openAPIV3Schema:

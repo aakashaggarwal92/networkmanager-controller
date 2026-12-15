@@ -101,14 +101,20 @@ resources:
         in:
         - AVAILABLE
     print:
+      add_age_column: true
+      add_synced_column: true
+      order_by: index
       additional_columns:
       - name: STATE
         json_path: .status.state
         type: string
+        index: 10
       - name: ATTACHMENTID
         json_path: .status.attachmentID
         type: string
+        index: 20
       - name: CORENETWORKID
         json_path: .spec.coreNetworkID
         type: string
+        index: 30
         priority: 1
